@@ -72,6 +72,27 @@
 2. `default`插槽自定义后, `normal`和`edit`失效。
    :::
 
+:::tip
+
+删除确认会自动复用展示插槽: 删除时的确认弹窗会自动复用列的 `default` / `normal` 插槽(优先级 `default` > `normal`,
+两者都没有时按组件默认方式展示), 因此确认弹窗里的单元格与表格中完全一致, 业务方不需要再为确认弹窗写一份相似的模板。
+模板插槽和 JS `render()` 传入的插槽都适用。
+
+例如图片列只需要在表格里定义一次:
+
+```html
+<fast-table-column prop="mainImgUrl" label="产品主图" :filter="false" :editable="false">
+  <template #default="{ row }">
+    <el-image :src="row.row.mainImgUrl" fit="cover" style="width:48px;height:48px"/>
+  </template>
+</fast-table-column>
+```
+
+删除确认弹窗中同样显示图片, 而不是图片地址。
+
+注意: 插槽里的按钮、超链接等内容也会一并出现在确认弹窗中, 操作类内容请放在操作列(没有 `prop` 的列不会进入确认弹窗)。
+:::
+
 ## FastTableColumn
 
 `FastTableColumn`是FastCrud提供的一个不支持行内编辑的列组件，通常针对`id`、`createTime`这种字段使用。

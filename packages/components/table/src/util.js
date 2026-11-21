@@ -177,6 +177,25 @@ export function flattenColumnVNodes(vnodes = []) {
 }
 
 /**
+ * 解析列上的自定义展示插槽, 供删除确认等复用表格单元格渲染的场景使用。
+ * <p>
+ * 优先级 default > normal: 普通列把用户内容放在默认插槽, 图片等列组件则用 normal 区分非编辑态展示,
+ * 两处都是"表格里怎么展示", 复用时按这个顺序取即可, 业务方无需为确认弹窗再写一份相似模板。
+ *
+ * @param columnVNode 列节点
+ * @return 展示插槽函数, 未定义自定义插槽时返回 null
+ */
+export function resolveDisplaySlot(columnVNode) {
+    const children = columnVNode && columnVNode.children
+    if (!children || typeof children !== 'object' || Array.isArray(children)) {
+        // 字符串/数组形式的子节点是已经创建好的静态节点, 没有插槽作用域, 不参与复用
+        return null
+    }
+    const slot = typeof children.default === 'function' ? children.default : children.normal
+    return typeof slot === 'function' ? slot : null
+}
+
+/**
  * 构建组件配置
  * @param tableColumnVNodes fast-table-column-* 组成的节点数组，蕴含fast-table-column-*组件节点上的信息(也可能是ElTableColumn)
  * @param tableOption 表格配置
@@ -217,6 +236,7 @@ export function iterBuildComponentConfig(tableColumnVNodes, tableOption, callbac
         if (util.isEmpty(col)) { // 操作列
             continue
         }
+        const displaySlot = resolveDisplaySlot(columnVNode)
         const customConfig = {
             label: label,
             col: col,
@@ -252,7 +272,7 @@ export function iterBuildComponentConfig(tableColumnVNodes, tableOption, callbac
                     ...customConfig.props
                 }
             }
-            callback({tableColumnComponentName, col, customConfig: customConfig, ...param})
+            callback({tableColumnComponentName, col, customConfig: customConfig, displaySlot, ...param})
         }
     }
 

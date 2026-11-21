@@ -410,6 +410,7 @@ export default {
         this.columnConfig[col] = {
           tableColumnComponentName: tableColumnComponentName,
           customConfig: customConfig,
+          displaySlot: displaySlot, // 自定义展示插槽, 删除确认弹窗复用
           formItemConfig: formItemConfig,
           inlineItemConfig: inlineItemConfig
         };
