@@ -390,6 +390,7 @@ export default {
                                                                   tableColumnComponentName,
                                                                   col,
                                                                   customConfig,
+                                                                  displaySlot,
                                                                   quickFilter,
                                                                   easyFilter,
                                                                   formItemConfig,
