@@ -41,7 +41,8 @@ FastTableOption必须配合[FastTable](/latest/comp/fast-table)组件使用
 | enableMulti                  | 启用多选                                                                              | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
 | enableIndex(`1.5.9+`)        | 启用序号列                                                                             | `Boolean`/`Function<() => Boolean>`                          | false                                                                                               |
 | enableColumnFilter           | 启用列动筛。若设置false则所有列不支持表头点击筛选                                                       | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
-| enableFilterCache(`1.5.13+`) | 启用筛选缓存(会话有效)                                                                      | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
+| enableDistinctFilter         | 启用动筛面板中的Distinct Filter。后端未提供`/list`接口时应设为false                                          | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
+| enableFilterCache(`1.5.13+`) | 启用筛选及动态排序缓存(会话有效)                                                                  | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
 | listCacheSeconds(`1.5.35+`)  | `/list`接口响应的缓存时长(秒), 用于下拉选项等场景防止高频重复请求; 设为0可关闭缓存。缓存key会覆盖合并固定conds后的完整查询条件        | `Number`                                                     | 10                                                                                                  |
 | lazyLoad                     | 分页数据延迟加载。若设置true则表格渲染后不会自动加载数据，得人为触发                                              | `Boolean`/`Function<() => Boolean>`                          | false                                                                                               |
 | editType                     | 双击编辑时默认的编辑形式。"inline"表示表格行内编辑, "form"表示弹窗表单                                       | `String`                                                     | inline                                                                                              |
@@ -85,6 +86,9 @@ FastTableOption必须配合[FastTable](/latest/comp/fast-table)组件使用
 | importSuccess(`1.5.37`)      | 【钩子】导入成功后执行(此时列表已刷新)                                                              | `Function<({columns, pageQuery, result}) => Promise>`        | `({columns, pageQuery, result}) => Promise.resolve()`                                               |
 | importFail(`1.5.37`)         | 【钩子】导入失败后执行(含校验失败与请求失败), 失败明细展示在导入弹窗中                                             | `Function<({columns, pageQuery, result, error}) => Promise>` | `({columns, pageQuery, result, error}) => Promise.resolve()`                                        |
 | render                       | 渲染函数。用于渲染FastTable子组件                                                             | `Function<() => []>`                                         | `() => []`                                                                                          |
+
+> 动筛面板中的 Distinct Filter 依赖后端 `/list` 接口。若后端未提供该接口，请配置
+> `enableDistinctFilter: false`，面板将隐藏 Distinct Filter 区域。
 
 ### style
 

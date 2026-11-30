@@ -4,7 +4,7 @@ import FastCellContent from "../components/content-dialog/src/fast-cell-content.
 import {convertKeyFromCaseToCamel, replaceKey} from "../util/util.js";
 
 export default {
-    inject: ['openDynamicFilterForm', 'tableStyle', 'context'],
+    inject: ['openDynamicFilterForm', 'columnOrderState', 'tableStyle', 'context'],
     emits: ['change', 'focus', 'blur', 'input', 'clear'],
     components: {FastTableHeadCell, FastCellContent},
     props: {
@@ -117,6 +117,14 @@ export default {
             }
         }
     },
+    computed: {
+        headerColumn() {
+            return {
+                ...this.columnProp,
+                order: this.columnOrderState?.[this.prop] || ''
+            }
+        }
+    },
     methods: {
         /**
          * 是否展示编辑模式
@@ -134,7 +142,7 @@ export default {
         },
         headCellClick(column) {
             if (this.filter !== false && this.dynamicFilter !== false) {
-                this.openDynamicFilterForm(this.columnProp)
+                this.openDynamicFilterForm(this.headerColumn)
             }
         },
         // change事件上抛并触发验证

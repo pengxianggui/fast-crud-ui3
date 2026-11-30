@@ -7,7 +7,7 @@
                    v-bind="$attrs"
                    v-if="!hidden">
     <template #header="{column, $index}">
-      <fast-table-head-cell :column="columnProp" @click="headCellClick(column)">
+      <fast-table-head-cell :column="headerColumn" @click="headCellClick(column)">
         <slot name="header" v-bind:column="column" v-bind:$index="$index">
           <span>{{ label }}</span>
         </slot>

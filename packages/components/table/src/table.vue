@@ -233,6 +233,9 @@ export default {
     enableColumnFilter() {
       return this.getBoolVal(this.option.enableColumnFilter, true)
     },
+    distinctFilterable() {
+      return this.getBoolVal(this.option.enableDistinctFilter, true)
+    },
     enableFilterCache() {
       return this.getBoolVal(this.option.enableFilterCache, true)
     },
@@ -323,6 +326,7 @@ export default {
       checkedRows: [], // 代表多选时勾选的行记录
       pageQuery: pageQuery, // 分页查询构造参数
       columnConfig: {}, // 列对应的配置。key: column prop属性名, value为通过fast-table-column*定义的属性(外加tableColumnComponentName属性)
+      columnOrderState: {}, // 列排序状态, key: col, value: ''|'asc'|'desc'
       quickFilters: [], // 快筛配置
       easyFilters: [], // 简筛配置
       dynamicFilters: [], // 动筛配置
@@ -335,6 +339,7 @@ export default {
   provide() {
     return {
       openDynamicFilterForm: this.openDynamicFilterForm, // 提供给fast-table-column* 触发创建动筛的能力
+      columnOrderState: this.columnOrderState, // 提供给列组件同步表头排序状态
       tableStyle: this.option.style, // 提供给fast-table-column显示高度、尺寸等配置
       context: this.option.context // 提供给fast-table-column* 获取上下文信息
     }
@@ -441,10 +446,12 @@ export default {
           this.pageQuery.removeOrder(this.option.sortField);
         }
         this.pageQuery.addOrder(col, asc);
+        this.columnOrderState[col] = asc ? 'asc' : 'desc';
         return;
       }
 
       this.pageQuery.removeOrder(col);
+      delete this.columnOrderState[col];
       if (this.pageQuery.orders.length === 0) {
         this.pageQuery.addOrder(this.option.sortField, !this.option.sortDesc)
       }
@@ -737,6 +744,7 @@ export default {
           filter: dynamicFilter,
           order: order,
           query: this.pageQuery,
+          distinctFilterable: this.distinctFilterable
         },
         dialogProps: {
           width: '480px',
@@ -747,13 +755,7 @@ export default {
           await dynamicFilter.updateCondMsg()
           this.dynamicFilters.push(dynamicFilter);
         }
-        if (isBoolean(order.asc)) {
-          this.buildOrder(prop, order.asc)
-          column.order = order.asc ? 'asc' : 'desc'
-        } else {
-          this.buildOrder(prop, order.asc)
-          column.order = '';
-        }
+        this.buildOrder(prop, order.asc)
         this.pageLoad();
       }).catch(msg => {
         console.log(msg)
@@ -1139,6 +1141,17 @@ export default {
             this.storedLabels = value
             continue;
           }
+          if (type === 'order') {
+            const {orders = []} = config
+            if (util.isArray(orders)) {
+              orders.forEach(({col, asc}) => {
+                if (util.isString(col) && util.isBoolean(asc)) {
+                  this.buildOrder(col, asc)
+                }
+              })
+            }
+            continue
+          }
           if (type === 'extra') {
             const {value: cachedExtra} = config
             Object.entries(extra).forEach(([key, value]) => {
@@ -1149,7 +1162,7 @@ export default {
             })
             continue;
           }
-          const {col, opt, val, disabled} = config
+          const {col, opt, val, disabled, options, component} = config
           if (type === 'quick') {
             this.quickFilters.filter(f => f.col === col && f.opt === opt).forEach(f => {
               f.val = val
@@ -1161,10 +1174,34 @@ export default {
               f.disabled = disabled
             })
           } else if (type === 'dynamic') {
-            const {tableColumnComponentName, customConfig} = this.columnConfig[col]
+            const column = this.columnConfig[col]
+            if (util.isEmpty(column)) {
+              console.warn(`无法恢复动筛条件，列配置不存在: ${col}`)
+              continue
+            }
+            const {tableColumnComponentName, customConfig} = column
             const dynamicFilter = buildFinalQueryComponentConfig(customConfig, tableColumnComponentName, 'dynamic', this.option)
+            dynamicFilter.opt = util.defaultIfBlank(opt, dynamicFilter.opt)
             dynamicFilter.val = val
-            dynamicFilter.disabled = disabled
+            if (util.isString(component)) {
+              dynamicFilter.component = component
+            }
+            if (util.isArray(options)) {
+              dynamicFilter.props = {
+                ...dynamicFilter.props,
+                options
+              }
+              if (!util.isString(component) || component === 'fast-checkbox-group') {
+                dynamicFilter.component = 'fast-checkbox-group'
+                dynamicFilter.props = {
+                  ...dynamicFilter.props,
+                  labelKey: 'label',
+                  valKey: 'value',
+                  showChoseAll: true
+                }
+              }
+            }
+            dynamicFilter.disabled = disabled === true
             await dynamicFilter.updateCondMsg()
             this.dynamicFilters.push(dynamicFilter)
           } else {
@@ -1190,12 +1227,19 @@ export default {
             opt: f.opt,
             val: f.val,
             disabled: f.disabled,
+            component: f.component,
             options: f.props.options
           })
         }
         this.quickFilters.filter(f => f.isEffective() && !f.isDefaultVal()).forEach(callbackFn)
         this.easyFilters.filter(f => f.isEffective() && !f.isDefaultVal()).forEach(callbackFn)
         this.dynamicFilters.filter(f => f.isEffective()).forEach(callbackFn)
+        const orders = Object.entries(this.columnOrderState)
+            .filter(([, order]) => order === 'asc' || order === 'desc')
+            .map(([col, order]) => ({col, asc: order === 'asc'}))
+        if (orders.length > 0) {
+          stashFilters.push({type: 'order', orders})
+        }
         // 存筛比较特殊, 数据结构不同
         if (this.storedLabels.length > 0) {
           stashFilters.push({type: 'stored', value: this.storedLabels})

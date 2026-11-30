@@ -138,6 +138,11 @@ class FastTableOption {
      */
     enableColumnFilter = true;
     /**
+     * 启用动筛面板中的Distinct Filter。默认启用，后端未提供/list接口时应设为false
+     * @type {boolean | ((scope: any) => boolean)}
+     */
+    enableDistinctFilter = true;
+    /**
      * 是否启用过滤条件缓存(页面刷新后过滤条件不丢失),若为true则缓存到session中,有效期为会话。默认启用
      * @type {boolean | ((scope: any) => boolean)}
      */
@@ -414,6 +419,7 @@ class FastTableOption {
                     enableMulti = DEFAULT_FALSE,
                     enableIndex = DEFAULT_FALSE,
                     enableColumnFilter = DEFAULT_TRUE,
+                    enableDistinctFilter = DEFAULT_TRUE,
                     enableFilterCache = DEFAULT_TRUE,
                     listCacheSeconds = 0,
                     lazyLoad = DEFAULT_FALSE,
@@ -473,6 +479,7 @@ class FastTableOption {
         util.assert(util.isBoolean(enableMulti) || util.isFunction(enableMulti), 'enableMulti必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(enableIndex) || util.isFunction(enableIndex), 'enableIndex必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(enableColumnFilter) || util.isFunction(enableColumnFilter), 'enableColumnFilter必须为布尔值或返回布尔值的函数')
+        util.assert(util.isBoolean(enableDistinctFilter) || util.isFunction(enableDistinctFilter), 'enableDistinctFilter必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(enableFilterCache) || util.isFunction(enableFilterCache), 'enableFilterCache必须为布尔值或返回布尔值的函数')
         util.assert(util.isNumber(listCacheSeconds), 'listCacheSeconds必须是数字(单位: 秒)')
         util.assert(util.isBoolean(lazyLoad) || util.isFunction(lazyLoad), 'lazyLoad必须为布尔值或返回布尔值的函数')
@@ -539,6 +546,7 @@ class FastTableOption {
         this.enableMulti = enableMulti;
         this.enableIndex = enableIndex;
         this.enableColumnFilter = enableColumnFilter;
+        this.enableDistinctFilter = enableDistinctFilter;
         this.enableFilterCache = enableFilterCache;
         this.listCacheSeconds = listCacheSeconds;
         this.lazyLoad = lazyLoad;

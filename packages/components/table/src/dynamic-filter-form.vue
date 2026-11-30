@@ -11,7 +11,7 @@
         <component :is="localFilter.component" v-model="localFilter.val" v-bind="localFilter.props"/>
       </div>
     </div>
-    <div class="fc-dynamic-filter-distinct-wrapper">
+    <div class="fc-dynamic-filter-distinct-wrapper" v-if="distinctFilterable">
       <div class="title">
         <div>
           <span>{{ t('crud.filter.distinctFilter') }}</span>
@@ -76,7 +76,11 @@ export default {
     option: FastTableOption,
     filter: FilterComponentConfig,
     order: [String],
-    query: Query
+    query: Query,
+    distinctFilterable: {
+      type: Boolean,
+      default: true
+    }
   },
   mounted() {
     console.log(this.localFilter)
@@ -114,6 +118,9 @@ export default {
   },
   methods: {
     distinctLoad() {
+      if (!this.distinctFilterable) {
+        return
+      }
       this.distinctLoading = true;
       this.distinctAbortCtrl = new AbortController();
       const {col, component, props} = this.localFilter;
@@ -177,6 +184,7 @@ export default {
           label: this.localFilter.label,
           opt: 'in',
           val: this.distinctCheckedValue,
+          type: this.localFilter.type,
           disabled: false,
           props: {
             options: this.distinctOptions,
