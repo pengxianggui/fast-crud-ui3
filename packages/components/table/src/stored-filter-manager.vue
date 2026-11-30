@@ -1,20 +1,20 @@
 <template>
   <div class="fc-stored-filter-manager">
     <div class="fc-stored-filter-manager-btns">
-      <el-button :icon="Plus" type="primary" plain @click="addStoreGroup">{{ t('crud.filter.add') }}</el-button>
+      <el-button :icon="Plus" type="primary" plain @click="addStoreGroup" v-if="!saveAsMode">{{ t('crud.filter.add') }}</el-button>
       <el-button type="success" plain @click="saveStoreGroup">{{ t('crud.save') }}</el-button>
     </div>
-    <template v-for="g in groups">
-      <el-card class="fc-stored-filter-item" shadow="hover" v-if="hiddenBuildIn === false || g.buildIn === false">
+    <template v-for="g in visibleGroups">
+      <el-card class="fc-stored-filter-item" shadow="hover">
         <template #header>
           <div class="fc-stored-filter-item-header">
             <div style="display: flex">
               <el-input class="fc-stored-filter-item-label" :placeholder="t('crud.filter.groupNamePlaceholder')" v-model="g.label"
-                        :disabled="g.buildIn"/>&nbsp;
+                        :disabled="g.buildIn" ref="groupNameInput"/>&nbsp;
               <el-alert type="warning" :closable="false" show-icon v-if="!g.compatible">{{ t('crud.filter.incompatibleFilter') }}
               </el-alert>
             </div>
-            <el-button type="danger" link @click="delStoreGroup(g)" v-if="!g.buildIn">{{ t('crud.delete') }}</el-button>
+            <el-button type="danger" link @click="delStoreGroup(g)" v-if="!g.buildIn && !saveAsMode">{{ t('crud.delete') }}</el-button>
           </div>
         </template>
         <div class="fc-dynamic-filter-list">
@@ -52,13 +52,14 @@
         </div>
       </el-card>
     </template>
-    <el-button style="text-decoration: underline;" link @click="() => hiddenBuildIn = !hiddenBuildIn">
+    <el-button style="text-decoration: underline;" link @click="() => hiddenBuildIn = !hiddenBuildIn" v-if="!saveAsMode">
       {{ hiddenBuildIn ? t('crud.filter.show') : t('crud.filter.hide') }} {{ t('crud.filter.builtInFilterGroups') }}
     </el-button>
   </div>
 </template>
 
 <script>
+import {nextTick} from "vue";
 import {Close, Plus} from "@element-plus/icons-vue";
 import FastTableOption from '../../../model/fastTableOption.js'
 import Opt from '../../../model/opt.js'
@@ -79,7 +80,15 @@ export default {
   props: {
     tableOption: FastTableOption,
     columnConfig: Object,
-    storeGroups: Array
+    storeGroups: Array,
+    saveAsMode: {
+      type: Boolean,
+      default: false
+    },
+    presetGroup: {
+      type: Object,
+      default: null
+    }
   },
   data() {
     const groups = util.deepClone(this.storeGroups) // 避免修改外部
@@ -88,6 +97,14 @@ export default {
         g.filters = g.filters()
       }
     })
+    if (this.presetGroup) {
+      groups.unshift({
+        ...util.deepClone(this.presetGroup),
+        buildIn: false,
+        compatible: true,
+        saveAsPreset: true
+      })
+    }
     return {
       hiddenBuildIn: true,
       groups: groups.sort((a, b) => a.buildIn - b.buildIn)
@@ -103,6 +120,12 @@ export default {
     Opt() {
       return Opt
     },
+    visibleGroups() {
+      if (this.saveAsMode) {
+        return this.groups.filter(g => g.saveAsPreset === true)
+      }
+      return this.groups.filter(g => this.hiddenBuildIn === false || g.buildIn === false)
+    },
     colsOption() {
       return Object.entries(this.columnConfig).map(([col, config]) => {
         const {customConfig: {label}} = config
@@ -116,6 +139,16 @@ export default {
       for (let j = 0; j < this.groups[i].filters.length; j++) {
         await this.groups[i].filters[j].updateCondMsg()
       }
+    }
+  },
+  mounted() {
+    if (this.saveAsMode) {
+      nextTick(() => {
+        const input = Array.isArray(this.$refs.groupNameInput)
+            ? this.$refs.groupNameInput[0]
+            : this.$refs.groupNameInput
+        requestAnimationFrame(() => input?.focus?.())
+      })
     }
   },
   methods: {

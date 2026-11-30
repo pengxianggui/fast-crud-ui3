@@ -479,7 +479,7 @@ export function buildParamForImport(columnConfigs) {
  */
 export function setCustomFilterGroups(tableOption, filterGroups) {
     const storedConds = filterGroups.map(g => {
-        return {
+        const storedGroup = {
             label: g.label,
             conds: g.filters.map(f => {
                 return {
@@ -489,6 +489,10 @@ export function setCustomFilterGroups(tableOption, filterGroups) {
                 }
             })
         }
+        if (!util.isEmpty(g.extra)) {
+            storedGroup.extra = util.deepClone(g.extra)
+        }
+        return storedGroup
     })
     cache.setToLocalStorage(`STORED_CONDS:${tableOption.id}`, storedConds)
 }

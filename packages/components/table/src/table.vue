@@ -21,6 +21,7 @@
                        :group-labels="storedLabels"
                        :table-option="option"
                        :column-config="columnConfig"
+                       :get-base-filters="getBaseActiveFilters"
                        :size="option.style.size"
                        @change="pageLoad"/>
       </div>
@@ -455,6 +456,17 @@ export default {
       if (this.pageQuery.orders.length === 0) {
         this.pageQuery.addOrder(this.option.sortField, !this.option.sortDesc)
       }
+    },
+    /**
+     * 获取不由存筛产生的当前生效筛选条件。用于“另存为”快照，排除固定条件和 extra。
+     * @return {FilterComponentConfig[]}
+     */
+    getBaseActiveFilters() {
+      return [
+        ...this.quickFilters,
+        ...this.easyFilters,
+        ...this.dynamicFilters
+      ].filter(f => !f.disabled && f.isEffective()).map(f => util.deepClone(f))
     },
     /**
      * 分页加载请求

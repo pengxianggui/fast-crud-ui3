@@ -22,7 +22,10 @@
             </el-icon>
             <span>{{ item.label }}</span>
           </el-dropdown-item>
-          <el-dropdown-item divided @click="toCustom">{{ t('crud.filter.custom') }}</el-dropdown-item>
+          <el-dropdown-item divided :disabled="!hasActiveFiltersForSave" @click="toSaveAs">
+            {{ t('crud.filter.saveAs') }}
+          </el-dropdown-item>
+          <el-dropdown-item @click="toCustom">{{ t('crud.filter.custom') }}</el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
@@ -54,7 +57,11 @@ export default {
     groupLabels: Array,
     size: String,
     tableOption: FastTableOption,
-    columnConfig: Object
+    columnConfig: Object,
+    getBaseFilters: {
+      type: Function,
+      default: () => () => []
+    }
   },
   data() {
     return {
@@ -68,6 +75,9 @@ export default {
       }
       const firstLabel = this.groupLabels[0]
       return firstLabel + (this.groupLabels.length > 1 ? `+${this.groupLabels.length - 1}` : '')
+    },
+    hasActiveFiltersForSave() {
+      return this.getActiveFiltersForSave().length > 0 || !util.isEmpty(this.getStoreExtra())
     }
   },
   mounted() {
@@ -141,6 +151,46 @@ export default {
         this.groupLabels.push(group.label)
       }
       this.$emit('change')
+    },
+    /**
+     * 构造“另存为”快照：包含当前非存筛条件以及已选存筛展开后的条件，不包含固定条件和普通 extra。
+     */
+    getActiveFiltersForSave() {
+      const baseFilters = util.isFunction(this.getBaseFilters) ? this.getBaseFilters() : []
+      const storedFilters = util.isEmpty(this.groupLabels) ? [] : this.getStoreFilters()
+      return [...baseFilters, ...storedFilters]
+          .filter(f => !f.disabled && f.isEffective())
+          .map(f => util.deepClone(f))
+    },
+    toSaveAs() {
+      const filters = this.getActiveFiltersForSave()
+      const extra = util.isEmpty(this.groupLabels) ? {} : this.getStoreExtra()
+      if (util.isEmpty(filters) && util.isEmpty(extra)) {
+        return
+      }
+      openDialog({
+        component: StoredFilterManager,
+        props: {
+          tableOption: this.tableOption,
+          columnConfig: this.columnConfig,
+          storeGroups: this.storeGroups,
+          saveAsMode: true,
+          presetGroup: {
+            label: '',
+            filters: util.deepClone(filters),
+            extra: util.deepClone(extra),
+            buildIn: false,
+            compatible: true
+          }
+        },
+        dialogProps: {
+          title: this.t('crud.filter.saveAsFilter'),
+          width: '60%'
+        }
+      }).then(() => {
+        this.init()
+      }).catch(() => {
+      })
     },
     toCustom() {
       openDialog({
