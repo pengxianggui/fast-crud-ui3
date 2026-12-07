@@ -31,8 +31,8 @@
         <span>{{ $index + '.' + column.label }}</span>
       </template>
       <template #normal="{row: {row}}">
-        <el-tag v-if="row.sex === '1'">男</el-tag>
-        <el-tag v-else-if="row.sex === '0'" type="danger">女</el-tag>
+        <el-tag v-if="row?.sex === '1'">男</el-tag>
+        <el-tag v-else-if="row?.sex === '0'" type="danger">女</el-tag>
         <span v-else></span>
       </template>
     </fast-table-column-select>

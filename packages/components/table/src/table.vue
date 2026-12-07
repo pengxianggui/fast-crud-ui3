@@ -29,19 +29,20 @@
       <div class="fc-fast-table-operation-btn">
         <slot name="button" v-bind="scopeParam"></slot>
         <template v-if="status === 'normal'">
-          <el-button class="fc-fast-table-operation-btn-add" :size="option.style.size" @click="toInsert"
+          <el-button class="fc-fast-table-operation-btn-add" :size="option.style.size" :disabled="deletingRows" @click="toInsert"
                      v-if="insertable">{{ t('crud.add') }}</el-button>
-          <el-button class="fc-fast-table-operation-btn-delete" type="danger" plain :size="option.style.size" @click="deleteRow"
+          <el-button class="fc-fast-table-operation-btn-delete" type="danger" plain :size="option.style.size"
+                     :loading="deletingRows" @click="deleteRow"
                      v-if="deletable">{{ t('crud.delete') }}</el-button>
         </template>
         <template v-if="(updatable && status === 'update') || (insertable && status === 'insert')">
-          <el-button class="fc-fast-table-operation-btn-remove" type="danger" plain @click="removeNewRows"
+          <el-button class="fc-fast-table-operation-btn-remove" type="danger" plain :disabled="savingEdits" @click="removeNewRows"
                      v-if="status === 'insert' && editRows.length > 0">{{ t('crud.delete') }}</el-button>
           <el-button class="fc-fast-table-operation-btn-save" type="primary" :size="option.style.size"
-                     @click="saveEditRows">{{ t('crud.save') }}</el-button>
-          <el-button class="fc-fast-table-operation-btn-add-again" :size="option.style.size" @click="toInsert"
+                     :loading="savingEdits" @click="saveEditRows">{{ t('crud.save') }}</el-button>
+          <el-button class="fc-fast-table-operation-btn-add-again" :size="option.style.size" :disabled="savingEdits" @click="toInsert"
                      v-if="status === 'insert' && insertable">{{ t('crud.add') }}</el-button>
-          <el-button class="fc-fast-table-operation-btn-canel" :size="option.style.size"
+          <el-button class="fc-fast-table-operation-btn-canel" :size="option.style.size" :disabled="savingEdits"
                      @click="cancelEditStatus">{{ t('crud.cancel') }}</el-button>
         </template>
         <!-- 下拉按钮-更多 -->
@@ -323,6 +324,9 @@ export default {
       heightObserver: new ResizeObserver(() => this.calTableHeight()), // 表格高度重算监听器(dom级别)和窗口resize不冲突,互为弥补
       tableKey: 0, // 用于前端刷新表格
       loading: false, // 表格数据是否正加载中
+      savingEdits: false, // 编辑行是否正在保存中
+      deletingRows: false, // 删除请求是否正在执行中
+      deleteFlowPending: false, // 删除流程是否正在进行中(包含确认弹窗)
       choseRow: null, // 当前选中的行记录
       checkedRows: [], // 代表多选时勾选的行记录
       pageQuery: pageQuery, // 分页查询构造参数
@@ -657,13 +661,15 @@ export default {
      * 删除行(多选模式下，删除checkedRows; 非多选模式下, 删除choseRow)
      */
     deleteRow() {
-      if (!this.deletable) {
+      if (!this.deletable || this.deleteFlowPending) {
         return
       }
+      this.deleteFlowPending = true
       const enableMulti = this.enableMulti
       let beDeleteRows = (enableMulti ? this.checkedRows : (util.isEmpty(this.choseRow) ? [] : [this.choseRow]))
       if (util.isEmpty(beDeleteRows)) {
         ElMessage.warning(`${this.t('crud.table.notSelectDeleteTip')}`)
+        this.deleteFlowPending = false
         return
       }
 
@@ -708,10 +714,12 @@ export default {
             if (postData.length === 0) {
               // ElMessage.warning('无可删除数据')
               ElMessage.warning(this.t('crud.table.notDataDelete'))
+              this.deleteFlowPending = false
               return
             }
             const {deleteUrl, batchDeleteUrl, deleteSuccess, deleteFail} = this.option;
             const postPromise = (postData.length === 1 ? post(deleteUrl, {}, postData[0]) : post(batchDeleteUrl, {}, postData))
+            this.deletingRows = true
             postPromise.then(res => {
               this.checkedRows.length = 0 // 删除成功则清除已勾选数据
               this.pageLoad() // 刷新分页数据
@@ -725,16 +733,22 @@ export default {
               deleteFail.call(context, {...param, error: err}).then(() => {
                 ElMessage.error(this.t('crud.operation.deleteFail') + ':' + JSON.stringify(err));
               })
+            }).finally(() => {
+              this.deletingRows = false
+              this.deleteFlowPending = false
             })
           }).catch(() => {
             console.log('[beforeDelete]取消删除..')
+            this.deleteFlowPending = false
           })
         }).catch(() => {
           // 已取消
           this.syncRowSelection()
+          this.deleteFlowPending = false
         })
       }).catch(() => {
         console.log('[beforeDeleteTip]取消删除..')
+        this.deleteFlowPending = false
       })
       // this.option._deleteRows(beDeleteRows).then(() => this.pageLoad());
     },
@@ -1042,10 +1056,14 @@ export default {
       if (this.editRows.length === 0) {
         return Promise.resolve();
       }
+      if (this.savingEdits) {
+        return Promise.resolve();
+      }
       if (this.status !== 'insert' && this.status !== 'update') {
         throw new Error(`当前FastTable状态异常:${this.status}, 无法保存编辑记录`);
       }
-      rowValid(this.editRows, this.option).then(() => {
+      this.savingEdits = true
+      return rowValid(this.editRows, this.option).then(() => {
         // 保存编辑的行: 包括新增、更新状态的行
         let promise;
         if (this.status === 'insert') {
@@ -1053,14 +1071,18 @@ export default {
         } else {
           promise = this.option._updateRows(this.editRows);
         }
-        promise.then(() => {
+        return promise.then(() => {
           this.exitEditStatus(); // 退出编辑状态
           this.pageLoad();
         }).catch(() => {
         });
       }).catch((errors) => {
-        const firstError = errors[0];
-        ElMessage.error(firstError.message);
+        if (util.isArray(errors)) {
+          const firstError = errors[0];
+          ElMessage.error(firstError.message);
+        }
+      }).finally(() => {
+        this.savingEdits = false
       })
     },
     /**

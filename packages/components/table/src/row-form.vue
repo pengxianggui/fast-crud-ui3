@@ -21,8 +21,8 @@
       </el-row>
     </el-form>
     <div class="fc-table-edit-form-btns">
-      <el-button :size="option.style.size" type="primary" @click="submit">{{ t('crud.save') }}</el-button>
-      <el-button :size="option.style.size" @click="cancel">{{ t('crud.cancel') }}</el-button>
+      <el-button :size="option.style.size" type="primary" :loading="submitting" @click="submit">{{ t('crud.save') }}</el-button>
+      <el-button :size="option.style.size" :disabled="submitting" @click="cancel">{{ t('crud.cancel') }}</el-button>
     </div>
   </div>
 </template>
@@ -67,7 +67,8 @@ export default {
     }
     return {
       rules: ruleMap,
-      formData: formData
+      formData: formData,
+      submitting: false
     }
   },
   computed: {
@@ -116,14 +117,21 @@ export default {
       })
     },
     submit() {
+      if (this.submitting) {
+        return
+      }
+      this.submitting = true
       this.$refs['editForm'].validate().then(() => {
         const fn = this.type === 'insert' ? this.option._insertRows : this.option._updateRows;
-        fn.call(this.option, [this.row]).then(() => {
+        return fn.call(this.option, [this.row]).then(() => {
           this.$emit('ok')
         })
+      }, () => {
+        ElMessage.warning(this.t('crud.form.validateFailed'))
       }).catch((err) => {
         console.error(err)
-        ElMessage.warning(this.t('crud.form.validateFailed'));
+      }).finally(() => {
+        this.submitting = false
       })
     }
   }

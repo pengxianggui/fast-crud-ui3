@@ -63,6 +63,7 @@ export function openDialog({component, props = {}, dialogProps = {}}) {
         document.body.appendChild(container)
 
         const state = reactive({visible: true})
+        const buttonLoading = reactive({})
         let componentRef = null
         let _this = this
 
@@ -110,15 +111,23 @@ export function openDialog({component, props = {}, dialogProps = {}}) {
                             onCancel: () => handleCancel('component')
                         })
                     },
-                    footer: () => buttons.map(btn =>
+                    footer: () => buttons.map((btn, index) =>
                         h(ElButton, {
                             type: btn.type,
                             icon: btn.icon,
                             size: btn.size,
+                            loading: buttonLoading[index] === true,
+                            disabled: buttonLoading[index] === true,
                             onClick: () => {
+                                if (buttonLoading[index] === true) {
+                                    return
+                                }
                                 const returnVal = btn.onClick?.(componentRef)
                                 if (!(returnVal instanceof Promise)) return
-                                returnVal.then(handleOk).catch(() => handleCancel('dialog'))
+                                buttonLoading[index] = true
+                                return returnVal.then(handleOk).catch(() => handleCancel('dialog')).finally(() => {
+                                    buttonLoading[index] = false
+                                })
                             }
                         }, () => btn.text)
                     )
