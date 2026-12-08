@@ -1,5 +1,24 @@
 import {describe, it, expect} from 'vitest'
-import {extractBaseNameFromUrl, isKeydownComposing} from '../../packages/util/util.js'
+import {extractBaseNameFromUrl, isFunction, isKeydownComposing} from '../../packages/util/util.js'
+
+describe('isFunction', () => {
+    it('识别普通函数与 async 函数', () => {
+        expect(isFunction(() => {})).toBe(true)
+        expect(isFunction(async () => {})).toBe(true)
+    })
+
+    it('识别生成器函数与 async 生成器函数', () => {
+        expect(isFunction(function* () {})).toBe(true)
+        expect(isFunction(async function* () {})).toBe(true)
+    })
+
+    it('非函数值返回 false', () => {
+        expect(isFunction(null)).toBe(false)
+        expect(isFunction(undefined)).toBe(false)
+        expect(isFunction({})).toBe(false)
+        expect(isFunction('function')).toBe(false)
+    })
+})
 
 describe('isKeydownComposing', () => {
     it('输入法组合输入中返回 true', () => {

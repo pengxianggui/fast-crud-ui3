@@ -211,8 +211,7 @@ export function isNumber(val) {
  * @return {boolean}
  */
 export function isFunction(val) {
-    let toStr = Object.prototype.toString.call(val);
-    return toStr === '[object Function]'
+    return typeof val === 'function'
 }
 
 /**
