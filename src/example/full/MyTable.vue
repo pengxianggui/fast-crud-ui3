@@ -456,6 +456,7 @@ export default {
       pick({
         option: this.personOption,
         multiple: multiple,
+        context: this, // 让弹窗继承 ElConfigProvider 的 locale 等 provide
         dialog: {
           width: '80%'
         }

@@ -97,6 +97,7 @@ export default {
     openViewer() {
       openDialog({
         component: FastJsonViewer,
+        context: this,
         props: {
           value: (util.isObject(this.value) || util.isJsonStr(this.value)) ? util.toJson(this.value) : this.value
         },

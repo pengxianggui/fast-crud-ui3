@@ -609,6 +609,7 @@ export default {
         const fatRow = toTableRow(rows[0], this.columnConfig, 'insert', 'form');
         openDialog({
           component: RowForm,
+          context: this,
           props: {
             option: this.option,
             config: fatRow.config,
@@ -683,6 +684,7 @@ export default {
         const columnConfigs = Object.entries(this.columnConfig).map(([col, config]) => config)
         openDialog({
           component: RowConfirm,
+          context: this,
           props: {
             rows: beDeleteRows,
             columnConfigs: columnConfigs,
@@ -765,6 +767,7 @@ export default {
       const dynamicFilter = buildFinalQueryComponentConfig(customConfig, tableColumnComponentName, 'dynamic', this.option)
       openDialog({
         component: DynamicFilterForm,
+        context: this,
         props: {
           option: this.option,
           filter: dynamicFilter,
@@ -887,6 +890,7 @@ export default {
       beforeToUpdate.call(context, {fatRows: [fatRow], rows: [fatRow.row]}).then(() => {
         openDialog({
           component: RowForm,
+          context: this,
           props: {
             option: this.option,
             config: getEditConfig(this.columnConfig, 'form'),
@@ -995,6 +999,7 @@ export default {
       const columnConfigs = Object.entries(this.columnConfig).map(([col, config]) => config)
       openDialog({
         component: RowConfirm,
+        context: this,
         props: {
           rows: this.checkedRows,
           columnConfigs: columnConfigs

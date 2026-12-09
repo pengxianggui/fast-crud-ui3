@@ -4,13 +4,51 @@ import {getAppContext} from "../index.js"
 import {isFunction} from "./util.js";
 
 /**
+ * 取出调用方组件实例的 provides 链。
+ * Vue 的 provide 挂在组件实例上（如 ElConfigProvider 的 locale），
+ * 而 openDialog 在 body 下另起渲染树，默认只能拿到 app 级 provide。
+ * @param context 组件实例（this 或 getCurrentInstance() 的返回值）
+ * @returns {Object|null}
+ */
+function resolveProvides(context) {
+    if (!context) {
+        return null
+    }
+    const instance = context.$ || context
+    return instance && instance.provides ? instance.provides : null
+}
+
+/**
+ * 弹窗根节点的 appContext：保留 app 级上下文，并把 provides 换成调用方的 provides 链，
+ * 让 ElConfigProvider 提供的 locale、size、zIndex 等能被弹窗继承。
+ * @param provides 调用方组件的 provides
+ */
+function buildDialogAppContext(provides) {
+    const appContext = getAppContext()
+    if (!provides) {
+        return appContext
+    }
+    const base = appContext || {
+        config: {},
+        mixins: [],
+        components: {},
+        directives: {},
+        provides: Object.create(null)
+    }
+    // 不修改全局 appContext，仅给当前弹窗挂一个副本
+    return {...base, provides}
+}
+
+/**
  * 动态打开弹窗。
  * @param component 弹窗中的组件，可通过emit('ok', data)触发后续then, 或者 通过emit('cancel')取消弹窗触发catch
  * @param props 传递给component的props
  * @param dialogProps 传递给dialog的props, 其中还支持自定义的buttons数组，描述dialog按钮
+ * @param context 调用方组件实例(通常传 this)，用于继承调用方所在组件树的 provide（如 ElConfigProvider 的 locale）
  * @example
  * openDialog({
  *  component: YourComponent,
+ *  context: this,
  *  props: {
  *      model: {...}
  *  },
@@ -47,7 +85,7 @@ import {isFunction} from "./util.js";
  * })
  * @returns {Promise<unknown>} 可以通过返回的Promise.then和catch分别处理ok事件(可获取component抛出的参数)和弹窗关闭事件
  */
-export function openDialog({component, props = {}, dialogProps = {}}) {
+export function openDialog({component, props = {}, dialogProps = {}, context = null}) {
     // 1.5.12 即使okClose设置为false, 第二次及之后触发ok事件并执行resolve后，外部仍然无法第二次走then逻辑, 因为promise已经成为终态了。
     // 解决方案是：同时支持传入回调函数: handleOk和handleCancel
     const {
@@ -136,7 +174,8 @@ export function openDialog({component, props = {}, dialogProps = {}}) {
         })
 
         const vnode = createVNode(DialogWrapper)
-        vnode.appContext = getAppContext() // 集成app的上下文，保证<component :is="" /> 可以找到全局注册的组件
+        // 集成app上下文（全局组件），并继承调用方的provide链（ElConfigProvider的locale等）
+        vnode.appContext = buildDialogAppContext(resolveProvides(context || this))
         render(vnode, container)
     })
 }

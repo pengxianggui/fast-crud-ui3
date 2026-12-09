@@ -28,6 +28,7 @@ import {t} from '../i18n/index.js'
  * @property {FastTableOption} option FastTableOption实例
  * @property {boolean} [multiple] 是否多选, 默认false
  * @property {PickDialogProps} [dialog] 弹窗配置, 默认{width: '70%'}
+ * @property {Object} [context] 调用方组件实例(通常传 this)，用于让弹窗继承 ElConfigProvider 等 provide
  */
 
 /**
@@ -36,7 +37,7 @@ import {t} from '../i18n/index.js'
  * @returns {Promise<any>} 返回Promise, then中为选中的数据(多选时为数组), catch表示用户取消
  */
 export function pick(params) {
-    const {option, multiple = false, dialog = {width: '70%'}} = params
+    const {option, multiple = false, dialog = {width: '70%'}, context} = params
     const _this = this
     if (isEmpty(option)) {
         throw new Error("option 不能为空!");
@@ -107,6 +108,7 @@ export function pick(params) {
 
     return openDialog.call(this, {
         component: DynamicFastTable,
+        context: context || option.context || _this,
         props: {},
         dialogProps: {
             ...dialog,

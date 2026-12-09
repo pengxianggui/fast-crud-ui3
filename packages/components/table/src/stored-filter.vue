@@ -170,6 +170,7 @@ export default {
       }
       openDialog({
         component: StoredFilterManager,
+        context: this,
         props: {
           tableOption: this.tableOption,
           columnConfig: this.columnConfig,
@@ -195,6 +196,7 @@ export default {
     toCustom() {
       openDialog({
         component: StoredFilterManager,
+        context: this,
         props: {
           tableOption: this.tableOption,
           columnConfig: this.columnConfig,

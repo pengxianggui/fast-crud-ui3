@@ -92,13 +92,34 @@ FastCrud提供的`openDialog`方法可以让你直接以js驱动一个弹窗, �
 
 ## openDialog参数
 
-`openDialog`支持一个对象参数, 这个对象里支持三个配置项, 分别是:
+`openDialog`支持一个对象参数, 这个对象里支持四个配置项, 分别是:
 
 1. component: 要弹出的组件
 2. props: 要弹出的组件的prop配置
 3. dialogProps: 弹窗自身的prop配置
+4. context: 调用方组件实例, 用于继承当前组件树的provide(如`ElConfigProvider`的locale)
 
 `component`和`props`非常好理解, 针对`dialogProps`, 下面具体说明下。
+
+### context
+
+`openDialog`是在`document.body`下另外渲染一棵组件树, 它默认只能拿到`app.use()`级别的provide。
+如果你的应用是通过`<el-config-provider :locale="xxx">`控制Element Plus语言的, 需要把当前组件实例传进来:
+
+```js
+// Options API
+openDialog({component: CheckPannel, context: this, ...})
+```
+
+```js
+// script setup
+import {getCurrentInstance} from 'vue'
+const instance = getCurrentInstance()
+openDialog({component: CheckPannel, context: instance, ...})
+```
+
+否则弹窗里的`el-select`(占位符"请选择")、`el-pagination`("共 N 条"、N 条/页)等组件的内置文案,
+会回退到app级locale, 出现"页面已经是英文, 但弹窗里还是中文"的情况。
 
 ### dialogProps {#dialogProps}
 

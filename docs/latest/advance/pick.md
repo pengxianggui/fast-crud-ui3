@@ -36,8 +36,10 @@
   </div>
 </template>
 <script setup>
-  import {h} from 'vue'
+  import {getCurrentInstance, h} from 'vue'
   import {util, FastTableOption, FastTableColumn, FastTableColumnNumber, FastTableColumnDatePicker} from 'fast-crud-ui3'
+
+  const instance = getCurrentInstance()
 
   const studentTableOption = new FastTableOption({
     module: 'student',
@@ -55,6 +57,7 @@
     util.pick({
       option: studentTableOption,
       multiple: false,
+      context: instance, // 继承当前组件树的 provide（如 ElConfigProvider 的 locale）
       dialog: {
         width: '80%'
       }

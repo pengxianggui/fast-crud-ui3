@@ -794,6 +794,7 @@ class FastTableOption {
         }).then(() => {
             openDialog({
                 component: ExportConfirm,
+                context: context,
                 props: {
                     columns: columnConfigs,
                     showSelected: enabled,
@@ -873,6 +874,7 @@ class FastTableOption {
                 : (importExtra || {});
             openDialog({
                 component: ImportConfirm,
+                context: context,
                 props: {
                     columns: columns,
                     importUrl: this.importUrl,
