@@ -25,6 +25,21 @@
 
 ![img_2](https://pengxg-note.oss-cn-shanghai.aliyuncs.com/halo/img_2.png)
 
+日期筛选默认仍使用原始时间区间。点击筛选项旁的时钟图标后，可以输入 `<2h`、`<5m` 等相对时间表达式，
+也可以直接选择日期控件侧边栏中的 Recent 快捷项。
+
+相对时间表达式以查询时刻为终点向前滚动，支持的格式为 `<正整数单位`：
+
+- `m`：分钟，例如 `<5m`
+- `h`：小时，例如 `<2h`
+- `d`：天，例如 `<1d`
+- `w`：周，例如 `<1w`
+- `M`：自然月，例如 `<1M`
+- `y`：自然年，例如 `<1y`
+
+单位为大小写敏感，`m` 表示分钟，`M` 表示月。存筛会将相对条件保存为
+`{col: 'createTime', opt: '<', val: '1h'}`，加载和请求时再解析为当前时间区间；旧版 `<=` 相对存筛和绝对区间存筛保持兼容。
+
 针对“性别”字段(列组件使用的是`FastTableColumnSelect`)，则FastCrud会自动渲染下拉组件:
 
 ![img_3](https://pengxg-note.oss-cn-shanghai.aliyuncs.com/halo/img_3.png)

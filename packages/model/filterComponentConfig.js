@@ -4,6 +4,7 @@ import {escapeValToLabel} from "../util/escape.js"
 import Cond from './cond.js'
 import Opt from './opt.js'
 import { t } from '../i18n/index.js'
+import {isRelativeDateExpression, normalizeRelativeDateExpression} from '../util/relative-date.js'
 
 /**
  * 筛选组件配置
@@ -76,6 +77,9 @@ class FilterComponentConfig {
         if (this.opt === Opt.NULL || this.opt === Opt.NNULL || this.opt === Opt.EMPTY || this.opt === Opt.NEMPTY) {
             return true;
         }
+        if (this.component === 'fast-table-date-filter' && isString(this.val)) {
+            return isRelativeDateExpression(this.val)
+        }
         return this.val !== null && this.val !== undefined && this.val !== '' && this.val.length !== 0;
     }
 
@@ -110,6 +114,12 @@ class FilterComponentConfig {
             if (!this.isEffective()) {
                 this.disabled = true
                 this.condMsg = t('crud.filter.cond.noEffectiveVal', { label })
+                resolve()
+                return
+            }
+            if (this.component === 'fast-table-date-filter' && isRelativeDateExpression(this.val)) {
+                this.disabled = false
+                this.condMsg = `${label} ${normalizeRelativeDateExpression(this.val)}`
                 resolve()
                 return
             }

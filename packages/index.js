@@ -7,6 +7,7 @@ import FastObjectPicker from './components/object-picker'
 import FastTable from './components/table'
 import FastTableColumn from './components/table-column'
 import FastTableColumnDatePicker from './components/table-column-date-picker'
+import FastTableDateFilter from './components/table-column-date-picker/fast-table-date-filter'
 import FastTableColumnImg from './components/table-column-img'
 import FastTableColumnFile from './components/table-column-file'
 import FastTableColumnInput from './components/table-column-input'
@@ -55,6 +56,7 @@ const components = [
     FastTable,
     FastTableColumn,
     FastTableColumnDatePicker,
+    FastTableDateFilter,
     FastTableColumnFile,
     FastTableColumnImg,
     FastTableColumnInput,
@@ -146,6 +148,7 @@ export {
     FastTable,
     FastTableColumn,
     FastTableColumnDatePicker,
+    FastTableDateFilter,
     FastTableColumnFile,
     FastTableColumnImg,
     FastTableColumnInput,

@@ -2,12 +2,14 @@ import {isUndefined, merge, ternary} from "../../util/util";
 import Cond from '../../model/cond.js'
 import Opt from '../../model/opt.js'
 import { t } from '../../i18n/index.js'
+import dayjs from 'dayjs'
+import {isRelativeDateExpression, resolveRelativeDateExpression} from '../../util/relative-date.js'
 
 const DEFAULT_DATE_FORMAT = 'YYYY-MM-DD'
 const DEFAULT_DATETIME_FORMAT = 'YYYY-MM-DD HH:mm:ss'
 const defaultQueryConfigFn = () => {
     return {
-        component: 'el-date-picker',
+        component: 'fast-table-date-filter',
         opt: Opt.BTW,
         val: [], // 默认值
         props: {
@@ -17,52 +19,25 @@ const defaultQueryConfigFn = () => {
             // (易用性提升)
             shortcuts: [{
                 text: t('crud.filter.date.recent1h'),
-                value: () => {
-                    const end = new Date()
-                    const start = new Date(end)
-                    start.setTime(start.getTime() - 3600 * 1000)
-                    return [start, end]
-                }
-            }, {
-                text: t('crud.filter.date.recent1d'),
-                value: () => {
-                    const end = new Date()
-                    const start = new Date(end)
-                    start.setTime(start.getTime() - 3600 * 1000 * 24)
-                    return [start, end]
-                }
-            }, {
-                text: t('crud.filter.date.recent1w'),
-                value: () => {
-                    const end = new Date()
-                    const start = new Date()
-                    start.setTime(start.getTime() - 3600 * 1000 * 24 * 7)
-                    return [start, end]
-                }
+                relativeExpr: '<1h'
             }, {
                 text: t('crud.filter.date.recent1m'),
-                value: () => {
-                    const end = new Date()
-                    const start = new Date()
-                    start.setTime(start.getTime() - 3600 * 1000 * 24 * 30)
-                    return [start, end]
-                }
+                relativeExpr: '<1m'
             }, {
-                text: t('crud.filter.date.recent3m'),
-                value: () => {
-                    const end = new Date()
-                    const start = new Date()
-                    start.setTime(start.getTime() - 3600 * 1000 * 24 * 90)
-                    return [start, end]
-                }
+                text: t('crud.filter.date.recent1d'),
+                relativeExpr: '<1d'
+            }, {
+                text: t('crud.filter.date.recent1w'),
+                relativeExpr: '<1w'
+            }, {
+                text: t('crud.filter.date.recent1M'),
+                relativeExpr: '<1M'
+            }, {
+                text: t('crud.filter.date.recent3M'),
+                relativeExpr: '<3M'
             }, {
                 text: t('crud.filter.date.recent1y'),
-                value: () => {
-                    const end = new Date()
-                    const start = new Date(end)
-                    start.setFullYear(end.getFullYear() - 1)
-                    return [start, end]
-                }
+                relativeExpr: '<1y'
             }]
         },
         condMapFn: (cond) => {
@@ -120,7 +95,24 @@ export default {
             ...validProps,
             type: `${dateType}range`
         }
-        return merge(config, defaultQueryConfig, true, false)
+        const finalConfig = merge(config, defaultQueryConfig, true, false)
+        const originalCondMapFn = finalConfig.condMapFn
+        const finalValueFormat = finalConfig.props.valueFormat
+            || (dateType === 'datetime' ? DEFAULT_DATETIME_FORMAT : DEFAULT_DATE_FORMAT)
+        finalConfig.condMapFn = (cond) => {
+            if (typeof cond.val === 'string' && !isRelativeDateExpression(cond.val)) {
+                return []
+            }
+            if (!isRelativeDateExpression(cond.val)) {
+                return originalCondMapFn(cond)
+            }
+            const range = resolveRelativeDateExpression(cond.val)
+            return [
+                new Cond(cond.col, Opt.GE, dayjs(range.start).format(finalValueFormat)),
+                new Cond(cond.col, Opt.LE, dayjs(range.end).format(finalValueFormat))
+            ]
+        }
+        return finalConfig
     },
     edit: (config, type) => {
         const {label, props: {defaultVal, ...validProps} = {}} = config;

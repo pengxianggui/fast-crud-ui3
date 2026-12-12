@@ -6,6 +6,7 @@ import FastCheckboxGroup from './components/checkbox-group'
 import FastObjectPicker from './components/object-picker'
 import FastTableColumn from './components/table-column'
 import FastTableColumnDatePicker from './components/table-column-date-picker'
+import FastTableDateFilter from './components/table-column-date-picker/fast-table-date-filter'
 import FastTableColumnFile from './components/table-column-file'
 import FastTableColumnImg from './components/table-column-img'
 import FastTableColumnInput from './components/table-column-input'
@@ -26,6 +27,7 @@ declare module '@vue/runtime-core' {
         FastObjectPicker: typeof FastObjectPicker
         FastTableColumn: typeof FastTableColumn
         FastTableColumnDatePicker: typeof FastTableColumnDatePicker
+        FastTableDateFilter: typeof FastTableDateFilter
         FastTableColumnFile: typeof FastTableColumnFile
         FastTableColumnImg: typeof FastTableColumnImg
         FastTableColumnInput: typeof FastTableColumnInput

@@ -163,11 +163,16 @@ export default {
         noEffectiveVal: '[{label}] no effective value'
       },
       date: {
+        relativePlaceholder: '<1h',
+        invalidRelative: 'Use < followed by a positive number and unit, for example <2h or <5m',
+        switchToRange: 'Switch to date range',
+        switchToRolling: 'Switch to rolling window',
+        recent1m: 'Recent 1m',
         recent1h: 'Recent 1h',
         recent1d: 'Recent 1d',
         recent1w: 'Recent 1w',
-        recent1m: 'Recent 1m',
-        recent3m: 'Recent 3m',
+        recent1M: 'Recent 1M',
+        recent3M: 'Recent 3M',
         recent1y: 'Recent 1y',
       }
     },

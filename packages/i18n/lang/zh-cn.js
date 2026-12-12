@@ -163,11 +163,16 @@ export default {
         noEffectiveVal: '[{label}]无有效值'
       },
       date: {
+        relativePlaceholder: 'eg: <1h',
+        invalidRelative: '时间格式应为 <正整数单位，例如 <2h、<5m',
+        switchToRange: '切换到时间区间',
+        switchToRolling: '切换到滚动时间窗口',
+        recent1m: '最近1分钟',
         recent1h: '最近1小时',
         recent1d: '最近1天',
         recent1w: '最近1周',
-        recent1m: '最近1月',
-        recent3m: '最近3月',
+        recent1M: '最近1月',
+        recent3M: '最近3月',
         recent1y: '最近1年',
       }
     },

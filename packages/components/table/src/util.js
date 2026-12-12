@@ -5,6 +5,10 @@ import Opt from '../../../model/opt.js'
 import * as util from '../../../util/util.js'
 import * as cache from '../../../util/cache.js'
 import {t} from '../../../i18n/index.js'
+import {
+    fromStoredRelativeDateCondition,
+    toStoredRelativeDateCondition
+} from '../../../util/relative-date.js'
 
 /**
  * 单个col值校验, 校验失败会添加class: valid-error并reject(errors), 成功则会移除可能存在的valid-error，并resolve
@@ -482,6 +486,15 @@ export function setCustomFilterGroups(tableOption, filterGroups) {
         const storedGroup = {
             label: g.label,
             conds: g.filters.map(f => {
+                const relativeDateCondition = f.component === 'fast-table-date-filter'
+                    ? toStoredRelativeDateCondition(f.val)
+                    : null
+                if (relativeDateCondition) {
+                    return {
+                        col: f.col,
+                        ...relativeDateCondition
+                    }
+                }
                 return {
                     col: f.col,
                     opt: util.defaultIfBlank(f.opt, Opt.EQ),
@@ -554,8 +567,17 @@ export function buildFilterGroups(tableOption, columnConfig, condGroups, buildIn
                 const {col, opt = Opt.EQ, val} = conds[j]
                 const filter = buildStoredFilterComponent(col, columnConfig, tableOption)
                 if (!util.isNull(filter)) {
-                    filter.opt = opt
-                    filter.val = val
+                    const isRelativeDateCond = filter.component === 'fast-table-date-filter'
+                        && (opt === Opt.LT || opt === Opt.LE)
+                        && util.isString(val)
+                    const relativeDateCondition = isRelativeDateCond
+                        ? fromStoredRelativeDateCondition(opt, val)
+                        : null
+                    if (isRelativeDateCond && util.isNull(relativeDateCondition)) {
+                        throw new Error(`无效的相对时间存筛条件: ${col} <= ${val}`)
+                    }
+                    filter.opt = relativeDateCondition?.opt || opt
+                    filter.val = relativeDateCondition?.val || val
                     filterGroup.filters.push(filter)
                 } else {
                     filterGroup.compatible = false
