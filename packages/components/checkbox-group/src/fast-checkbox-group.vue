@@ -1,7 +1,7 @@
 <template>
   <div class="fc-fast-checkbox-group">
     <el-checkbox :size="size" :indeterminate="isIndeterminate" v-model="checkAll" @change="handleCheckAllChange" v-if="showChoseAll">
-      全选
+      {{ t('crud.table.selectAll') }}
     </el-checkbox>
     <el-checkbox-group class="fc-checkbox-group" :size="size" v-model="value" @change="handleChange">
       <!-- label兼容2.6.0以下版本 -->
@@ -14,9 +14,15 @@
 
 <script>
 import {isArray} from '../../../util/util.js'
+import {useI18n} from '../../../i18n/index.js'
+
 export default {
   name: "fast-checkbox-group",
   emits: ['update:modelValue', 'change'],
+  setup() {
+    const {t} = useI18n()
+    return {t}
+  },
   props: {
     modelValue: {
       type: Array,

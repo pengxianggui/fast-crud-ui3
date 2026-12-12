@@ -83,7 +83,7 @@ export function pick(params) {
 
     const buttons = defaultIfEmpty(dialog.buttons, [
             {
-                text: '确定',
+                text: t('crud.confirm'),
                 type: 'primary',
                 size: option.style.size,
                 onClick: (instance) => {
@@ -97,7 +97,7 @@ export function pick(params) {
                 }
             },
             {
-                text: '取消',
+                text: t('crud.cancel'),
                 size: option.style.size,
                 onClick: (instance) => {
                     return Promise.reject();

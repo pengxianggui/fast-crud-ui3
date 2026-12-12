@@ -112,7 +112,7 @@
                 :height="heightTable"
                 :size="option.style.size">
         <el-table-column type="selection" width="55" v-if="enableMulti"/>
-        <el-table-column label="序号" :min-width="indexWith" v-if="enableIndex">
+        <el-table-column :label="t('crud.table.index')" :min-width="indexWith" v-if="enableIndex">
           <template #default="{ $index }">
             {{ $index + 1 + pageQuery.size * (pageQuery.current - 1) }}
           </template>

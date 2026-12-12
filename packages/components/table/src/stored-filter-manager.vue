@@ -187,13 +187,15 @@ export default {
       const labels = this.groups.map(g => g.label)
       const duplicateLabel = labels.filter((l, i) => labels.indexOf(l) !== i)
       // check
-      util.assertTip(util.isEmpty(duplicateLabel), '组合名重复,请修改:' + [...new Set(duplicateLabel)])
+      util.assertTip(util.isEmpty(duplicateLabel), this.t('crud.filter.duplicateGroupName', {
+        labels: [...new Set(duplicateLabel)].join(', ')
+      }))
       for (let i = 0; i < toBeSavedGroups.length; i++) {
         const {label, filters} = toBeSavedGroups[i]
-        util.assertTip(!util.isEmpty(label), '请填写组合名')
-        util.assertTip(label.length <= 10, `组合名长度不得超过10:${label}`)
-        util.assertTip(!util.isEmpty(filters), `请为“${label}”配置筛选项`)
-        util.assertTip(filters.every(f => f.isEffective()), `“${label}”存在无效筛选项`)
+        util.assertTip(!util.isEmpty(label), this.t('crud.filter.groupNameRequired'))
+        util.assertTip(label.length <= 10, this.t('crud.filter.groupNameMaxLength', {max: 10, label}))
+        util.assertTip(!util.isEmpty(filters), this.t('crud.filter.groupFiltersRequired', {label}))
+        util.assertTip(filters.every(f => f.isEffective()), this.t('crud.filter.groupFiltersInvalid', {label}))
       }
       setCustomFilterGroups(this.tableOption, toBeSavedGroups)
       ElMessage.success(this.t('crud.operation.saveSuccess'))

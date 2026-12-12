@@ -17,6 +17,7 @@ export default {
 
     // 表格相关
     table: {
+      index: '序号',
       empty: '暂无数据',
       loading: '加载中...',
       total: '共 {total} 条记录',
@@ -118,6 +119,11 @@ export default {
       queryNotEmpty: '查非空值',
       close: '关闭',
       add: '添加',
+      duplicateGroupName: '组合名重复，请修改：{labels}',
+      groupNameRequired: '请填写组合名',
+      groupNameMaxLength: '组合名长度不得超过{max}：{label}',
+      groupFiltersRequired: '请为“{label}”配置筛选项',
+      groupFiltersInvalid: '“{label}”存在无效筛选项',
       groupNamePlaceholder: '请输入组合名',
       incompatibleFilter: '此筛选组不兼容, 请修改',
       and: '且',

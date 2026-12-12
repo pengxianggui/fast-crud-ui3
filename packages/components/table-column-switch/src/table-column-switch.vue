@@ -34,6 +34,7 @@
 
 <script>
 import tableColumn from "../../../mixins/table-column"
+import {t} from "../../../i18n/index.js"
 
 export default {
   name: "FastTableColumnSwitch",
@@ -50,9 +51,9 @@ export default {
       const {
         props: {
           activeValue = true,
-          activeText = '是',
+          activeText = t('common.yes'),
           inactiveValue = false,
-          inactiveText = '否'
+          inactiveText = t('common.no')
         } = {}
       } = config[this.prop]
       const options = [
