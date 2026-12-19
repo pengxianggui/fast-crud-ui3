@@ -18,6 +18,7 @@
 ![img_1](https://pengxg-note.oss-cn-shanghai.aliyuncs.com/halo/img_1.png)
 
 默认情况下，所有属性表格列，都可在简筛区的属性下拉中出现，用户可针对指定字段进行筛选过滤。
+字段名下拉会按当前选中字段名自适应宽度，并限制在 `60px ~ 220px`；下拉弹层则按选项内容独立展开。
 
 **FastCrud会自动根据列组件(`FastTableColumn*`)，渲染筛选组件。**
 
@@ -110,7 +111,7 @@ new FastTableOption({
 
 - 裸值默认按 `=` 处理。
 - `eq/ne/gt/ge/lt/le/like/llike/rlike/nlike/null/nnull/empty/nempty` 为支持的别名。
-- URL 暂不支持 `in/nin/btw/between` 多值条件。
+- URL 暂不支持 `in/nin/btw/between` 多值条件；但输入列的值含英文逗号时会自动转为 `in`，例如 `/order?name=1,2`。
 - 仅在首次挂载时读取；动筛中的任何操作都不会回写地址栏。
 - URL 条件优先于筛选缓存。
 - 非法条件（字段不存在、列不支持动筛、比较符或值非法等）会被忽略，不影响表格正常加载。
@@ -165,6 +166,7 @@ new FastTableOption({
 - `!=曹操`：精确排除
 - `*操`: 以"操"结尾(`1.5.2+`)
 - `曹*`: 以"曹"开头(`1.5.2+`)
+- `1,2,3`： 输入列（`FastTableColumn`、`FastTableColumnInput`、`FastTableColumnTextarea`）的值含英文逗号时转为 `in`，等价于 `in ['1','2','3']`。简筛、快筛、动筛均有效；`!=`、`~`、`*` 等前缀语法仍保持原语义。
 
 当列组件为`FastTableColumnNumber`时，还支持:
 

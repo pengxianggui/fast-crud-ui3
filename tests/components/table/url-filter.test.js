@@ -201,6 +201,19 @@ describe('URL 动筛解析', () => {
         expect(filters[1].getConds()).toEqual([expect.objectContaining({col: 'note', opt: Opt.EQ, val: 'x*'})])
     })
 
+    it('输入列值含英文逗号时转为 IN', async () => {
+        const {filters} = await parse({name: '1,2'})
+        expect(filters).toHaveLength(1)
+        expect(filters[0]).toMatchObject({col: 'name', opt: Opt.IN, val: ['1', '2']})
+        expect(filters[0].getConds()).toEqual([expect.objectContaining({col: 'name', opt: Opt.IN, val: ['1', '2']})])
+    })
+
+    it('输入列非等值比较符不触发逗号转 IN', async () => {
+        const {filters} = await parse({'note.ne': '1,2'})
+        expect(filters).toHaveLength(1)
+        expect(filters[0]).toMatchObject({col: 'note', opt: Opt.NE, val: '1,2'})
+    })
+
     it('忽略不支持的多值、越界比较符和非法值', async () => {
         const {filters} = await parse({
             'tags.in': '1,2',

@@ -186,6 +186,11 @@ class FastTableOption {
      */
     updatable = true;
     /**
+     * 是否支持批量编辑。默认true。仅在updatable为true时生效
+     * @type {boolean | ((scope: any) => boolean)}
+     */
+    batchUpdatable = true;
+    /**
      * 是否支持内置删除。默认true
      * @type {boolean | ((scope: any) => boolean)}
      */
@@ -436,6 +441,7 @@ class FastTableOption {
                     queryable = DEFAULT_TRUE,
                     insertable = DEFAULT_TRUE,
                     updatable = DEFAULT_TRUE,
+                    batchUpdatable = DEFAULT_TRUE,
                     deletable = DEFAULT_TRUE,
                     exportable = DEFAULT_TRUE,
                     importable = DEFAULT_FALSE,
@@ -497,6 +503,7 @@ class FastTableOption {
         util.assert(util.isBoolean(queryable) || util.isFunction(queryable), 'queryable必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(insertable) || util.isFunction(insertable), 'insertable必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(updatable) || util.isFunction(updatable), 'updatable必须为布尔值或返回布尔值的函数')
+        util.assert(util.isBoolean(batchUpdatable) || util.isFunction(batchUpdatable), 'batchUpdatable必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(deletable) || util.isFunction(deletable), 'deletable必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(exportable) || util.isFunction(exportable), 'exportable必须为布尔值或返回布尔值的函数')
         util.assert(util.isBoolean(importable) || util.isFunction(importable), 'importable必须为布尔值或返回布尔值的函数')
@@ -565,6 +572,7 @@ class FastTableOption {
         this.queryable = queryable;
         this.insertable = insertable;
         this.updatable = updatable;
+        this.batchUpdatable = batchUpdatable;
         this.deletable = deletable;
         this.exportable = exportable;
         this.importable = importable;

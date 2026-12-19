@@ -1,4 +1,4 @@
-import {easyOptParse, isUndefined, merge, ternary} from "../../util/util";
+import {easyOptParse, isUndefined, merge, splitCommaValues, ternary} from "../../util/util";
 import Opt from "../../model/opt.js";
 import { t } from '../../i18n/index.js'
 
@@ -33,6 +33,14 @@ const defaultQueryConfig = {
             }
         }
         easyOptParse(cond, operators)
+        // 输入值含英文逗号时转换为 IN 条件, 如: 1,2,3 => in ['1','2','3']
+        if (cond.opt === Opt.LIKE || cond.opt === Opt.EQ) {
+            const values = splitCommaValues(cond.val)
+            if (values) {
+                cond.opt = Opt.IN
+                cond.val = values
+            }
+        }
         return [cond]
     }
 }

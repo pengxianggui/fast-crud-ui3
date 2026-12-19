@@ -15,6 +15,7 @@
         <el-checkbox v-model="params.insertable" @change="(val) => updateOption('insertable', val)">允许新增
         </el-checkbox>
         <el-checkbox v-model="params.updatable" @change="(val) => updateOption('updatable', val)">允许更新</el-checkbox>
+        <el-checkbox v-model="params.batchUpdatable" @change="(val) => updateOption('batchUpdatable', val)">允许批量编辑</el-checkbox>
         <el-checkbox v-model="params.deletable" @change="(val) => updateOption('deletable', val)">允许删除</el-checkbox>
         <el-checkbox v-model="params.enableColumnFilter" @change="(val) => updateOption('enableColumnFilter', val)">
           允许表头动态筛选
@@ -117,6 +118,8 @@ export default {
         insertable: true,
         // 允许编辑
         updatable: true,
+        // 允许批量编辑
+        batchUpdatable: true,
         // 允许删除
         deletable: true,
         // 允许动态筛选

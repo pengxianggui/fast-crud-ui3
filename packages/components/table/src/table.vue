@@ -55,7 +55,7 @@
           </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item class="fc-fast-table-operation-more-batch-edit" @click="activeBatchEdit" v-if="updatable">
+              <el-dropdown-item class="fc-fast-table-operation-more-batch-edit" @click="activeBatchEdit" v-if="updatable && batchUpdatable">
                 <el-icon>
                   <Edit/>
                 </el-icon>
@@ -217,6 +217,9 @@ export default {
     },
     updatable() {
       return this.getBoolVal(this.option.updatable, true)
+    },
+    batchUpdatable() {
+      return this.getBoolVal(this.option.batchUpdatable, true)
     },
     deletable() {
       return this.getBoolVal(this.option.deletable, true)
@@ -939,6 +942,9 @@ export default {
      * 激活批量编辑
      */
     activeBatchEdit() {
+      if (!this.updatable || !this.batchUpdatable) {
+        return
+      }
       if (this.status !== 'normal') {
         // ElMessage.warning('请先退出编辑状态')
         ElMessage.warning(this.t('crud.table.exitEditMode'))

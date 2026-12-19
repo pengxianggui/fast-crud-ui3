@@ -553,6 +553,20 @@ export function easyOptParse(cond, optMapping = {}) {
 }
 
 /**
+ * 将英文逗号分隔的字符串拆分为值数组。
+ * 仅识别英文逗号, 去除首尾空白并忽略空片段; 至少包含2个非空片段才视为有效, 否则返回null
+ * @param val {string}
+ * @return {string[]|null}
+ */
+export function splitCommaValues(val) {
+    if (!isString(val) || !val.includes(',')) {
+        return null
+    }
+    const values = val.split(',').map(item => item.trim()).filter(item => item !== '')
+    return values.length >= 2 ? values : null
+}
+
+/**
  * 向数组中去重添加元素, 如果重复, 则以item覆盖重复的元素(保持位置)。如果不存在重复元素，则添加，根据addToStart参数决定添加到数组的开头还是结尾(push/unshift)
  * @param arr 数组
  * @param item 待添加的元素

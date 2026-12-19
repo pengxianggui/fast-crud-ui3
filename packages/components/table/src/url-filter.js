@@ -33,6 +33,8 @@ const NULL_OPTS = [Opt.NULL, Opt.NNULL, Opt.EMPTY, Opt.NEMPTY]
 const MULTI_VALUE_OPTS = [Opt.IN, Opt.NIN, Opt.BTW]
 const SCALAR_OPTS = [Opt.EQ, Opt.NE, Opt.GT, Opt.GE, Opt.LT, Opt.LE, Opt.LIKE, Opt.LLIKE, Opt.RLIKE, Opt.NLIKE]
 const SCALAR_ALLOWED = new Set([...SCALAR_OPTS, ...NULL_OPTS])
+// 输入列组件: 值含英文逗号时转换为 IN
+const COMMA_IN_COLUMN_COMPONENTS = new Set(['FastTableColumn', 'FastTableColumnInput', 'FastTableColumnTextarea'])
 
 function isNullOpt(opt) {
     return NULL_OPTS.includes(opt)
@@ -232,6 +234,23 @@ function normalizeAndValidate(filter, requestedOpt, rawVal, columnComponentName)
     // el-input 及未知控件，按标量比较符处理
     if (!SCALAR_ALLOWED.has(requestedOpt)) {
         return null
+    }
+    // 输入列: 值含英文逗号时转换为 IN, 与列组件 condMapFn 保持一致
+    if ((requestedOpt === Opt.EQ || requestedOpt === Opt.LIKE) && COMMA_IN_COLUMN_COMPONENTS.has(columnComponentName)) {
+        const commaValues = util.splitCommaValues(text)
+        if (commaValues) {
+            filter.opt = Opt.IN
+            filter.val = commaValues
+            if (!filter.isEffective()) {
+                return null
+            }
+            const conds = filter.getConds()
+            if (util.isArray(conds) && conds.length === 1
+                && conds[0].opt === Opt.IN && valuesEqual(conds[0].val, commaValues)) {
+                return filter
+            }
+            return null
+        }
     }
     const coerced = coerceValue(text, filter, columnComponentName)
     if (util.isUndefined(coerced)) {

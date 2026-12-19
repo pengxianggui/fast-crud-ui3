@@ -127,6 +127,7 @@ export default {
         // insertable: true,
         insertable: (scope) => true, // 支持一个返回布尔的函数
         updatable: true,
+        batchUpdatable: true,
         deletable: true,
         exportable: true,
         urlFilter: true,

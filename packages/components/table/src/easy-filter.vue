@@ -1,11 +1,14 @@
 <template>
   <div class="fc-easy-filter">
     <template v-if="activeFilter">
-      <fast-select class="fc-easy-filter-column" :options="filters" v-model="activeFilterCol" label-key="label"
+      <fast-select ref="columnSelect" class="fc-easy-filter-column" :options="filters" v-model="activeFilterCol" label-key="label"
                    val-key="col"
                    :size="size"
+                   :style="columnWidthStyle"
                    :filterable="true"
+                   :fit-input-width="false"
                    @change="changeField"/>
+      <span ref="labelMeasure" class="fc-easy-filter-column-measure" aria-hidden="true">{{ activeFilter.label }}</span>
       <component ref="easyFilterComp" class="fc-easy-filter-value" :is="activeFilter.component"
                  v-model="activeFilter.val"
                  v-bind="activeFilter.props"
@@ -34,6 +37,14 @@ export default {
     size: {
       type: String,
       default: () => 'small'
+    },
+    columnMinWidth: {
+      type: Number,
+      default: 60
+    },
+    columnMaxWidth: {
+      type: Number,
+      default: 220
     }
   },
   computed: {
@@ -50,17 +61,31 @@ export default {
       const activeFilter = this.filters.find(filter => filter.col === this.activeFilterCol)
       activeFilter.disabled = false // 启用此列
       return activeFilter
+    },
+    columnWidthStyle() {
+      const {min, max} = this.getColumnWidthBounds()
+      const width = Math.min(Math.max(this.columnWidth, min), max)
+      return {
+        width: `${width}px`,
+        minWidth: `${min}px`,
+        maxWidth: `${max}px`
+      }
     }
   },
   data() {
     return {
-      activeFilterCol: null
+      activeFilterCol: null,
+      columnWidth: this.columnMinWidth
     }
   },
   created() {
     this.initActiveFilterCol()
   },
   mounted() {
+    this.scheduleColumnWidthUpdate()
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => this.scheduleColumnWidthUpdate())
+    }
     this.$nextTick(() => {
       if (this.$refs.easyFilterComp && isFunction(this.$refs.easyFilterComp.focus)) {
         setTimeout(() => {
@@ -72,6 +97,25 @@ export default {
   watch: {
     'filters.length': function () {
       this.initActiveFilterCol()
+      this.scheduleColumnWidthUpdate()
+    },
+    filters: {
+      deep: true,
+      handler() {
+        this.scheduleColumnWidthUpdate()
+      }
+    },
+    'activeFilter.label'() {
+      this.scheduleColumnWidthUpdate()
+    },
+    size() {
+      this.scheduleColumnWidthUpdate()
+    },
+    columnMinWidth() {
+      this.scheduleColumnWidthUpdate()
+    },
+    columnMaxWidth() {
+      this.scheduleColumnWidthUpdate()
     }
   },
   methods: {
@@ -84,6 +128,48 @@ export default {
     changeField() {
       this.filters.map(filter => {
         filter.disabled = (filter.col !== this.activeFilterCol) // 保证只有activeFilter生效， 这样就不用清理切换之前的控件值了，使用体验更好
+      })
+    },
+    getColumnWidthBounds() {
+      const min = Math.max(1, Number(this.columnMinWidth) || 60)
+      const max = Math.max(min, Number(this.columnMaxWidth) || 220)
+      return {min, max}
+    },
+    calculateColumnWidth({labelWidth, paddingLeft, paddingRight, prefixWidth, suffixWidth, gap}) {
+      const {min, max} = this.getColumnWidthBounds()
+      const width = labelWidth + paddingLeft + paddingRight + prefixWidth + suffixWidth + gap
+      return Math.min(Math.max(Math.ceil(width), min), max)
+    },
+    scheduleColumnWidthUpdate() {
+      this.$nextTick(() => this.updateColumnWidth())
+    },
+    updateColumnWidth() {
+      const measureEl = this.$refs.labelMeasure
+      const selectEl = this.$refs.columnSelect?.$el
+      if (!measureEl || !selectEl) {
+        return
+      }
+      const wrapper = selectEl.querySelector('.el-select__wrapper') || selectEl
+      const selectedItem = wrapper.querySelector('.el-select__selected-item') || wrapper
+      const selectedStyle = getComputedStyle(selectedItem)
+      measureEl.style.fontFamily = selectedStyle.fontFamily
+      measureEl.style.fontSize = selectedStyle.fontSize
+      measureEl.style.fontWeight = selectedStyle.fontWeight
+      measureEl.style.letterSpacing = selectedStyle.letterSpacing
+
+      const wrapperStyle = getComputedStyle(wrapper)
+      const prefixEl = wrapper.querySelector('.el-select__prefix')
+      const suffixEl = wrapper.querySelector('.el-select__suffix')
+      const prefixWidth = prefixEl?.getBoundingClientRect().width || 0
+      const suffixWidth = suffixEl?.getBoundingClientRect().width || 0
+      const gap = parseFloat(wrapperStyle.columnGap || wrapperStyle.gap) || 0
+      this.columnWidth = this.calculateColumnWidth({
+        labelWidth: measureEl.getBoundingClientRect().width,
+        paddingLeft: parseFloat(wrapperStyle.paddingLeft) || 0,
+        paddingRight: parseFloat(wrapperStyle.paddingRight) || 0,
+        prefixWidth,
+        suffixWidth,
+        gap
       })
     },
     handleClear() {
@@ -107,9 +193,25 @@ export default {
 <style scoped lang="scss">
 .fc-easy-filter {
   display: flex;
+  position: relative;
+
+  .fc-easy-filter-column-measure {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+    white-space: nowrap;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1;
+  }
 
   .fc-easy-filter-column {
-    width: 100px;
+    width: 60px;
+    min-width: 60px;
+    max-width: 220px;
+    flex: none;
 
     :deep(.el-select__wrapper),
     :deep(.el-input__wrapper) {
@@ -121,6 +223,14 @@ export default {
 
   .fc-easy-filter-value {
     width: 280px;
+    box-sizing: border-box;
+
+    // 日期区间控件跟随筛选容器宽度，避免 Element Plus 默认 350px 宽度溢出并遮挡后面的按钮
+    :deep(.el-date-editor) {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
   }
 
   .fc-easy-filter-value :deep(.el-input__wrapper),
