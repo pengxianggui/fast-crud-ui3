@@ -27,26 +27,39 @@
       </div>
       <!-- 按钮功能区 -->
       <div class="fc-fast-table-operation-btn">
-        <slot name="button" v-bind="scopeParam"></slot>
+        <operation-overflow-actions :overflow-target="customOverflowTarget"
+                                    :layout-key="operationLayoutKey"
+                                    @overflow-change="handleCustomActionOverflow">
+          <template #default>
+            <slot name="button" v-bind="scopeParam"></slot>
+          </template>
+        </operation-overflow-actions>
         <template v-if="status === 'normal'">
-          <el-button class="fc-fast-table-operation-btn-add" :size="option.style.size" :disabled="deletingRows" @click="toInsert"
+          <el-button class="fc-fast-table-operation-btn-add fc-operation-fixed-action" :size="option.style.size"
+                     :disabled="deletingRows" @click="toInsert"
                      v-if="insertable">{{ t('crud.add') }}</el-button>
-          <el-button class="fc-fast-table-operation-btn-delete" type="danger" plain :size="option.style.size"
+          <el-button class="fc-fast-table-operation-btn-delete fc-operation-fixed-action" type="danger" plain
+                     :size="option.style.size"
                      :loading="deletingRows" @click="deleteRow"
                      v-if="deletable">{{ t('crud.delete') }}</el-button>
         </template>
         <template v-if="(updatable && status === 'update') || (insertable && status === 'insert')">
-          <el-button class="fc-fast-table-operation-btn-remove" type="danger" plain :disabled="savingEdits" @click="removeNewRows"
+          <el-button class="fc-fast-table-operation-btn-remove fc-operation-fixed-action" type="danger" plain
+                     :disabled="savingEdits" @click="removeNewRows"
                      v-if="status === 'insert' && editRows.length > 0">{{ t('crud.delete') }}</el-button>
-          <el-button class="fc-fast-table-operation-btn-save" type="primary" :size="option.style.size"
+          <el-button class="fc-fast-table-operation-btn-save fc-operation-fixed-action" type="primary"
+                     :size="option.style.size"
                      :loading="savingEdits" @click="saveEditRows">{{ t('crud.save') }}</el-button>
-          <el-button class="fc-fast-table-operation-btn-add-again" :size="option.style.size" :disabled="savingEdits" @click="toInsert"
+          <el-button class="fc-fast-table-operation-btn-add-again fc-operation-fixed-action"
+                     :size="option.style.size" :disabled="savingEdits" @click="toInsert"
                      v-if="status === 'insert' && insertable">{{ t('crud.add') }}</el-button>
-          <el-button class="fc-fast-table-operation-btn-canel" :size="option.style.size" :disabled="savingEdits"
+          <el-button class="fc-fast-table-operation-btn-canel fc-operation-fixed-action"
+                     :size="option.style.size" :disabled="savingEdits"
                      @click="cancelEditStatus">{{ t('crud.cancel') }}</el-button>
         </template>
         <!-- 下拉按钮-更多 -->
-        <el-dropdown class="fc-fast-table-operation-more" :size="option.style.size" v-if="showMoreBtn">
+        <el-dropdown ref="moreDropdown" class="fc-fast-table-operation-more" :size="option.style.size"
+                     v-if="showMoreBtn || customActionOverflow">
           <el-button type="primary" plain :size="option.style.size">
             <span>{{ t('crud.more') }}</span>
             <el-icon class="el-icon--right">
@@ -85,6 +98,8 @@
                   <span>{{ button.label }}</span>
                 </el-dropdown-item>
               </template>
+              <div class="fc-operation-overflow-actions" :ref="setCustomOverflowTarget"
+                   @click="closeMoreDropdown"></div>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -151,6 +166,7 @@ import EasyFilter from "./easy-filter.vue"
 import StoredFilter from "./stored-filter.vue"
 import DynamicFilterForm from "./dynamic-filter-form.vue"
 import DynamicFilterList from "./dynamic-filter-list.vue"
+import OperationOverflowActions from "./operation-overflow-actions.js"
 import RowForm from "./row-form.vue"
 import RowConfirm from "./RowConfirm.vue"
 import PageQuery from '../../../model/pageQuery.js'
@@ -180,7 +196,17 @@ import * as util from "../../../util/util.js";
 
 export default {
   name: "FastTable",
-  components: {ArrowDown, Download, Edit, Upload, QuickFilterForm, EasyFilter, StoredFilter, DynamicFilterList},
+  components: {
+    ArrowDown,
+    Download,
+    Edit,
+    Upload,
+    QuickFilterForm,
+    EasyFilter,
+    StoredFilter,
+    DynamicFilterList,
+    OperationOverflowActions
+  },
   emits: ['currentChange', 'select', 'selectionChange', 'selectAll', 'rowClick', 'rowDblclick'],
   setup() {
     const {t} = useI18n()
@@ -316,6 +342,24 @@ export default {
     moreButtons() {
       return this.option.moreButtons
     },
+    // 内置按钮、尺寸或语言变化后，触发表格插槽按钮重新计算可用宽度
+    operationLayoutKey() {
+      return [
+        this.status,
+        this.option.style.size,
+        this.insertable,
+        this.updatable,
+        this.deletable,
+        this.savingEdits,
+        this.deletingRows,
+        this.showMoreBtn,
+        this.t('crud.add'),
+        this.t('crud.delete'),
+        this.t('crud.save'),
+        this.t('crud.cancel'),
+        this.t('crud.more')
+      ].join('|')
+    },
     // 处于编辑激活状态的行,包括insert和update
     editRows() {
       return this.list.filter(r => r.status !== 'normal')
@@ -334,6 +378,8 @@ export default {
       savingEdits: false, // 编辑行是否正在保存中
       deletingRows: false, // 删除请求是否正在执行中
       deleteFlowPending: false, // 删除流程是否正在进行中(包含确认弹窗)
+      customActionOverflow: false, // 自定义插槽按钮是否有内容进入“更多”
+      customOverflowTarget: null, // 自定义插槽按钮的 Teleport 目标节点
       choseRow: null, // 当前选中的行记录
       checkedRows: [], // 代表多选时勾选的行记录
       pageQuery: pageQuery, // 分页查询构造参数
@@ -395,6 +441,17 @@ export default {
       rowValid(fatRows, this.option).catch((errors) => {
         // do nothing: 不提示错误, 会显示红框
       });
+    },
+    handleCustomActionOverflow(overflow) {
+      this.customActionOverflow = overflow
+    },
+    setCustomOverflowTarget(element) {
+      this.customOverflowTarget = element || null
+    },
+    closeMoreDropdown() {
+      nextTick(() => {
+        this.$refs.moreDropdown?.handleClose?.()
+      })
     },
     /**
      * 重新渲染table，提供给外部是用
@@ -1428,10 +1485,27 @@ export default {
     }
 
     .fc-fast-table-operation-btn {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 8px;
+      flex: 0 1 auto;
+      min-width: 0;
+      margin-left: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      :deep(.el-button) {
+        margin-left: 0;
+      }
     }
 
     .fc-fast-table-operation-more {
-      margin-left: 10px;
+      margin-left: 0;
     }
   }
 
@@ -1517,5 +1591,43 @@ export default {
       }
     }
   }
+}
+</style>
+
+<style lang="scss">
+.fc-operation-slot-actions {
+  display: contents;
+}
+
+.fc-operation-slot-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+
+  > .el-button {
+    margin-left: 0;
+  }
+}
+
+.fc-operation-overflow-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 8px;
+
+  &:empty {
+    display: none;
+  }
+
+  .el-button {
+    margin-left: 0;
+  }
+}
+
+.el-dropdown-menu__item + .fc-operation-overflow-actions:not(:empty) {
+  margin-top: 4px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  padding-top: 8px;
 }
 </style>
