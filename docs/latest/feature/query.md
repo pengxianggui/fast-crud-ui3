@@ -86,6 +86,36 @@ distinct去重)。
 动筛功能强大且灵活，几乎可以满足绝大多数针对单字段的筛选需求。缺点是触达路径相对较长(有时我们希望用户能少点几次)
 。这时就需要快筛配合。
 
+### 动筛与地址栏条件透传
+
+`FastTableOption.urlFilter` 设为 `true` 后，表格首次挂载时会从地址栏读取条件并透传到动筛，便于分享指定数据的链接：
+
+```js
+new FastTableOption({
+  urlFilter: true
+})
+```
+
+比较符使用与 `Opt` 键名一致的小写别名：
+
+```text
+/order?type=1
+/order?age.ge=18&age.lt=50
+/order?name.like=张
+/order?deleted.null=1
+/order?createTime=2026-01-01
+/order?createTime=<1d
+/order?createTime.lt=1d
+```
+
+- 裸值默认按 `=` 处理。
+- `eq/ne/gt/ge/lt/le/like/llike/rlike/nlike/null/nnull/empty/nempty` 为支持的别名。
+- URL 暂不支持 `in/nin/btw/between` 多值条件。
+- 仅在首次挂载时读取；动筛中的任何操作都不会回写地址栏。
+- URL 条件优先于筛选缓存。
+- 非法条件（字段不存在、列不支持动筛、比较符或值非法等）会被忽略，不影响表格正常加载。
+- 只透传动筛，不同步分页、排序、快筛、简筛、存筛。
+
 ## 快筛
 
 “快筛”是“快速筛选”的缩写，顾名思义，就是非常快，筛选项直接呈现出来，无需像“简筛”那样切换要筛选的字段，更无需像“动筛”那样点多次。

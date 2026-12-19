@@ -44,6 +44,7 @@ FastTableOption必须配合[FastTable](/latest/comp/fast-table)组件使用
 | enableDistinctFilter         | 启用动筛面板中的Distinct Filter。后端未提供`/list`接口时应设为false                                          | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
 | enableFilterCache(`1.5.13+`) | 启用筛选及动态排序缓存(会话有效)                                                                  | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
 | listCacheSeconds(`1.5.35+`)  | `/list`接口响应的缓存时长(秒), 用于下拉选项等场景防止高频重复请求; 设为0可关闭缓存。缓存key会覆盖合并固定conds后的完整查询条件        | `Number`                                                     | 10                                                                                                  |
+| urlFilter                    | 启用地址栏条件透传。首次挂载时读取地址栏并透传到动筛，不回写地址栏。详见[urlFilter](#urlfilter)                                        | `Boolean`                                                    | false                                                                                               |
 | lazyLoad                     | 分页数据延迟加载。若设置true则表格渲染后不会自动加载数据，得人为触发                                              | `Boolean`/`Function<() => Boolean>`                          | false                                                                                               |
 | editType                     | 双击编辑时默认的编辑形式。"inline"表示表格行内编辑, "form"表示弹窗表单                                       | `String`                                                     | inline                                                                                              |
 | insertable                   | 是否可新增。若为false则关闭所有新增入口                                                            | `Boolean`/`Function<() => Boolean>`                          | true                                                                                                |
@@ -89,6 +90,59 @@ FastTableOption必须配合[FastTable](/latest/comp/fast-table)组件使用
 
 > 动筛面板中的 Distinct Filter 依赖后端 `/list` 接口。若后端未提供该接口，请配置
 > `enableDistinctFilter: false`，面板将隐藏 Distinct Filter 区域。
+
+### urlFilter
+
+地址栏条件透传开关，类型为 `Boolean`，默认 `false`。设为 `true` 后，表格首次挂载时会读取地址栏 query，把可识别的条件透传为动筛项并参与查询：
+
+- 只在首次挂载时读取一次，后续动筛操作与地址栏互不影响；
+- 动筛中的增删改/启停/重置不会回写地址栏；
+- URL 中解析出有效动筛时，本次跳过筛选缓存恢复（URL 优先）；
+- 只透传动筛，不读取分页、排序、快筛、简筛、存筛、`condExtra` 和固定 `conds`。
+
+```js
+new FastTableOption({
+  urlFilter: true
+})
+```
+
+读取来源：优先使用 `FastTableOption.$router`（通过 `app.use(FastCrudUI, {$router})` 注入），
+其次使用组件内 `$router`；两者都不存在时读取浏览器原生地址栏（`URLSearchParams`）。
+
+比较符使用与 [Opt](https://github.com/pengxianggui/fast-crud-ui3/blob/main/packages/model/opt.js) 键名一致的小写别名：
+
+| 别名 | 含义 |
+|---|---|
+| `eq` | `=` |
+| `ne` | `!=` |
+| `gt` | `>` |
+| `ge` | `>=` |
+| `lt` | `<` |
+| `le` | `<=` |
+| `like` / `llike` / `rlike` / `nlike` | 模糊匹配相关 |
+| `null` / `nnull` / `empty` / `nempty` | 空值相关 |
+
+示例：
+
+```text
+/order?type=1                          // type = 1
+/order?age.ge=18&age.lt=50             // 18 <= age < 50
+/order?name.like=张                    // name like '%张%'
+/order?deleted.null=1                  // deleted is null
+/order?createTime=2026-01-01           // 日期单点
+/order?createTime=<1d                  // 最近1天
+/order?createTime.lt=1d                // 最近1天（等价于 ?createTime=<1d）
+```
+
+:::warning
+
+- 裸值默认按 `=` 处理，例如 `?type=1` 表示精确匹配。
+- 日期列的 `lt`/`le` 仅支持相对时长（如 `?createTime.lt=1d`），绝对值请使用裸值或 `eq`。
+- URL 暂不支持多值比较符：`in`、`nin`、`btw`/`between` 会被忽略。
+- 地址栏中的非法条件（字段不存在、列不支持动筛、比较符或值非法等）会被忽略并告警，不影响表格正常加载。
+- 同一路由下有多个 `FastTable` 开启 `urlFilter` 时，它们会各自读取同一批参数。
+
+:::
 
 ### style
 

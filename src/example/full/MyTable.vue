@@ -129,6 +129,7 @@ export default {
         updatable: true,
         deletable: true,
         exportable: true,
+        urlFilter: true,
         createTimeField: 'createTime', // 审计字段——创建时间
         // sortField: 'createTime', // 默认为createTimeField值
         // sortDesc: true, // 默认为true
