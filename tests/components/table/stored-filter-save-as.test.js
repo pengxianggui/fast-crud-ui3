@@ -8,6 +8,7 @@ import FilterComponentConfig from '../../../packages/model/filterComponentConfig
 import Opt from '../../../packages/model/opt.js'
 import {getCustomFilterGroups, setCustomFilterGroups} from '../../../packages/components/table/src/util.js'
 import {getFromLocalStorage} from '../../../packages/util/cache.js'
+import {ElMessage} from 'element-plus'
 
 class MemoryStorage {
     constructor() {
@@ -55,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
 })
 
 describe('存筛另存为快照', () => {
@@ -153,12 +155,14 @@ describe('存筛另存为编辑器', () => {
         const groups = [
             {
                 label: 'Existing',
+                description: 'old note',
                 filters: [existingFilter],
                 extra: {tenant: 'A'},
                 buildIn: false
             },
             {
                 label: 'New',
+                description: 'new note',
                 filters: [newFilter],
                 extra: {keyword: 'auto'},
                 buildIn: false
@@ -170,7 +174,36 @@ describe('存筛另存为编辑器', () => {
         const stored = getFromLocalStorage(`STORED_CONDS:${option.id}`)
         expect(stored).toHaveLength(2)
         expect(stored.map(g => g.label)).toEqual(['Existing', 'New'])
+        expect(stored.map(g => g.description)).toEqual(['old note', 'new note'])
         expect(stored[1].extra).toEqual({keyword: 'auto'})
+    })
+
+    it('重建存筛时恢复描述，旧数据没有描述时使用空字符串', () => {
+        const option = createOption()
+        setCustomFilterGroups(option, [{
+            label: 'WithDescription',
+            description: ' 用于日常查询 ',
+            filters: [createFilter()],
+            buildIn: false
+        }, {
+            label: 'Legacy',
+            filters: [createFilter()],
+            buildIn: false
+        }])
+        const columnConfig = {
+            name: {
+                tableColumnComponentName: 'FastTableColumnInput',
+                customConfig: {
+                    col: 'name',
+                    label: 'Name',
+                    props: {}
+                }
+            }
+        }
+
+        const groups = getCustomFilterGroups(option, columnConfig)
+
+        expect(groups.map(g => g.description)).toEqual(['用于日常查询', ''])
     })
 
     it('兼容没有 extra 的旧存筛数据', () => {
@@ -195,10 +228,57 @@ describe('存筛另存为编辑器', () => {
 
         expect(groups).toHaveLength(1)
         expect(groups[0].extra).toEqual({})
+        expect(groups[0].description).toBe('')
         expect(groups[0].filters[0]).toMatchObject({
             col: 'name',
             opt: Opt.LIKE,
             val: 'legacy'
         })
+    })
+
+    it('新增存筛默认包含空描述', () => {
+        const vm = {groups: []}
+
+        StoredFilterManager.methods.addStoreGroup.call(vm)
+
+        expect(vm.groups[0]).toMatchObject({
+            label: '',
+            description: '',
+            filters: []
+        })
+    })
+
+    it('描述超过 100 个字符时阻止保存', () => {
+        const vm = {
+            groups: [{
+                label: 'New',
+                description: 'a'.repeat(101),
+                filters: [createFilter()],
+                buildIn: false,
+                compatible: true
+            }],
+            tableOption: createOption(),
+            t: key => key,
+            $emit: vi.fn()
+        }
+        vi.spyOn(ElMessage, 'error').mockImplementation(() => {})
+
+        expect(() => StoredFilterManager.methods.saveStoreGroup.call(vm)).toThrow(
+            'crud.filter.groupDescriptionMaxLength'
+        )
+    })
+
+    it('已回显按钮汇总非空描述', () => {
+        const context = {
+            groupLabels: ['A', 'B', 'C'],
+            storeGroups: [
+                {label: 'A', description: ' A说明 '},
+                {label: 'B', description: ''},
+                {label: 'C', description: 'C说明'}
+            ],
+            groupDescription: StoredFilter.methods.groupDescription
+        }
+
+        expect(StoredFilter.computed.activeGroupDescription.call(context)).toBe('A说明\nC说明')
     })
 })

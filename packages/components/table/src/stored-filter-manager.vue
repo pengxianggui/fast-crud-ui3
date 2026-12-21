@@ -17,6 +17,10 @@
             <el-button type="danger" link @click="delStoreGroup(g)" v-if="!g.buildIn && !saveAsMode">{{ t('crud.delete') }}</el-button>
           </div>
         </template>
+        <el-input v-if="!g.buildIn" class="fc-stored-filter-item-description"
+                  type="textarea" :autosize="{minRows: 1, maxRows: 3}" maxlength="100" show-word-limit
+                  :placeholder="t('crud.filter.groupDescriptionPlaceholder')"
+                  v-model="g.description"></el-input>
         <div class="fc-dynamic-filter-list">
           <!-- TODO 除了支持渲染 extra, 还应支持新增存筛时，手选 extra 中定义的字段。思路：
                 对 tableOption 中的condExtra 格式做一个大升级，不仅仅是纯key-value 的键值对了，还得提供 label、甚至组件信息，拔高到和 Filter 同等结构 -->
@@ -93,6 +97,9 @@ export default {
   data() {
     const groups = util.deepClone(this.storeGroups) // 避免修改外部
     groups.forEach(g => {
+      if (!util.isString(g.description)) {
+        g.description = ''
+      }
       if (util.isFunction(g.filters)) { // 瞬化某些filter
         g.filters = g.filters()
       }
@@ -168,6 +175,7 @@ export default {
     addStoreGroup() {
       this.groups.unshift({
         label: '',
+        description: '',
         filters: [],
         buildIn: false,
         compatible: true
@@ -192,8 +200,13 @@ export default {
       }))
       for (let i = 0; i < toBeSavedGroups.length; i++) {
         const {label, filters} = toBeSavedGroups[i]
+        const description = util.isString(toBeSavedGroups[i].description) ? toBeSavedGroups[i].description : ''
         util.assertTip(!util.isEmpty(label), this.t('crud.filter.groupNameRequired'))
         util.assertTip(label.length <= 10, this.t('crud.filter.groupNameMaxLength', {max: 10, label}))
+        util.assertTip(description.length <= 100, this.t('crud.filter.groupDescriptionMaxLength', {
+          max: 100,
+          label
+        }))
         util.assertTip(!util.isEmpty(filters), this.t('crud.filter.groupFiltersRequired', {label}))
         util.assertTip(filters.every(f => f.isEffective()), this.t('crud.filter.groupFiltersInvalid', {label}))
       }
@@ -223,6 +236,9 @@ export default {
       width: 200px;
     }
 
+    .fc-stored-filter-item-description {
+      margin-bottom: 10px;
+    }
 
     .fc-dynamic-filter-list {
       display: flex;

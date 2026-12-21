@@ -21,12 +21,20 @@ describe('用户可见固定文案国际化', () => {
         expect(t('crud.filter.groupNameMaxLength', {max: 10, label: 'Group'})).toBe(
             'Group name cannot exceed 10 characters: Group'
         )
+        expect(t('crud.filter.groupDescriptionPlaceholder')).toBe('Please enter a group description')
+        expect(t('crud.filter.groupDescriptionMaxLength', {max: 100, label: 'Group'})).toBe(
+            'Group description cannot exceed 100 characters: Group'
+        )
 
         setLanguage('zh-CN')
         expect(t('crud.table.index')).toBe('序号')
         expect(t('crud.table.selectAll')).toBe('全选')
         expect(t('crud.filter.groupNameMaxLength', {max: 10, label: '组'})).toBe(
             '组合名长度不得超过10：组'
+        )
+        expect(t('crud.filter.groupDescriptionPlaceholder')).toBe('请输入组合描述')
+        expect(t('crud.filter.groupDescriptionMaxLength', {max: 100, label: '组'})).toBe(
+            '组合描述长度不得超过100：组'
         )
     })
 

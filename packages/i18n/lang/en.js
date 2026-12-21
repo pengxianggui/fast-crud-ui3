@@ -122,6 +122,8 @@ export default {
       duplicateGroupName: 'Duplicate group names, please modify: {labels}',
       groupNameRequired: 'Please enter a group name',
       groupNameMaxLength: 'Group name cannot exceed {max} characters: {label}',
+      groupDescriptionPlaceholder: 'Please enter a group description',
+      groupDescriptionMaxLength: 'Group description cannot exceed {max} characters: {label}',
       groupFiltersRequired: 'Please configure filters for "{label}"',
       groupFiltersInvalid: '"{label}" contains invalid filters',
       groupNamePlaceholder: 'Please enter group name',

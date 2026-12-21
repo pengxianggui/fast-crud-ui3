@@ -483,6 +483,7 @@ export function buildParamForImport(columnConfigs) {
  */
 export function setCustomFilterGroups(tableOption, filterGroups) {
     const storedConds = filterGroups.map(g => {
+        const description = util.isString(g.description) ? g.description.trim() : ''
         const storedGroup = {
             label: g.label,
             conds: g.filters.map(f => {
@@ -501,6 +502,9 @@ export function setCustomFilterGroups(tableOption, filterGroups) {
                     val: f.val
                 }
             })
+        }
+        if (!util.isEmpty(description)) {
+            storedGroup.description = description
         }
         if (!util.isEmpty(g.extra)) {
             storedGroup.extra = util.deepClone(g.extra)
@@ -542,7 +546,7 @@ export function buildFilterGroups(tableOption, columnConfig, condGroups, buildIn
         return filterGroups
     }
     for (let i = 0; i < condGroups.length; i++) {
-        const {label, conds = [], extra = {}} = condGroups[i]
+        const {label, description = '', conds = [], extra = {}} = condGroups[i]
         if (util.isEmpty(label)) {
             console.error('label can not be empty in storeFilters of tableOption')
             continue
@@ -557,6 +561,7 @@ export function buildFilterGroups(tableOption, columnConfig, condGroups, buildIn
         }
         const filterGroup = {
             label: label,
+            description: util.isString(description) ? description : '',
             filters: [],
             extra: { ...extra },
             buildIn: buildIn,

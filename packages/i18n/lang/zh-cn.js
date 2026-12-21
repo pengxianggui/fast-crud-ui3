@@ -122,6 +122,8 @@ export default {
       duplicateGroupName: '组合名重复，请修改：{labels}',
       groupNameRequired: '请填写组合名',
       groupNameMaxLength: '组合名长度不得超过{max}：{label}',
+      groupDescriptionPlaceholder: '请输入组合描述',
+      groupDescriptionMaxLength: '组合描述长度不得超过{max}：{label}',
       groupFiltersRequired: '请为“{label}”配置筛选项',
       groupFiltersInvalid: '“{label}”存在无效筛选项',
       groupNamePlaceholder: '请输入组合名',

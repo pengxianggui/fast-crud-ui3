@@ -135,8 +135,16 @@ export default {
         // sortField: 'createTime', // 默认为createTimeField值
         // sortDesc: true, // 默认为true
         condGroups: [ // 开发预置条件组——存筛
-          {label: '成年男性', conds: [{col: 'age', opt: '>', val: 18}, {col: 'sex', opt: 'in', val: ['1']}]},
-          {label: '吴国女性', conds: [{col: 'state', opt: 'in', val: ['3']}, {col: 'sex', opt: 'in', val: ['0']}]}
+          {
+            label: '成年男性',
+            description: '年龄大于18岁的男性',
+            conds: [{col: 'age', opt: '>', val: 18}, {col: 'sex', opt: 'in', val: ['1']}]
+          },
+          {
+            label: '吴国女性',
+            description: '属国为吴国的女性',
+            conds: [{col: 'state', opt: 'in', val: ['3']}, {col: 'sex', opt: 'in', val: ['0']}]
+          }
         ],
         condExtra: {
           keyword: null

@@ -1,7 +1,7 @@
 <template>
   <div class="fc-stored-btn">
     <el-dropdown :size="size">
-      <el-button type="primary" :size="size">
+      <el-button type="primary" :size="size" :title="activeGroupDescription || undefined">
         <span v-if="showLabel">{{ showLabel }}</span>
         <el-icon v-else>
           <Star/>
@@ -15,6 +15,7 @@
           <!--          <el-dropdown-item @click="clear">清空</el-dropdown-item>-->
           <el-dropdown-item v-for="item in storeGroups" :key="item.label"
                             :style="{color: (groupLabels.indexOf(item.label) > -1) ? '#3f99f5 !important' : ''}"
+                            :title="groupDescription(item)"
                             :disabled="!item.compatible"
                             @click="handleClick(item, $event)">
             <el-icon v-show="groupLabels.indexOf(item.label) > -1">
@@ -76,6 +77,16 @@ export default {
       const firstLabel = this.groupLabels[0]
       return firstLabel + (this.groupLabels.length > 1 ? `+${this.groupLabels.length - 1}` : '')
     },
+    activeGroupDescription() {
+      if (util.isEmpty(this.groupLabels)) {
+        return ''
+      }
+      return this.groupLabels
+          .map(label => this.storeGroups.find(item => item.label === label))
+          .map(item => this.groupDescription(item))
+          .filter(Boolean)
+          .join('\n')
+    },
     hasActiveFiltersForSave() {
       return this.getActiveFiltersForSave().length > 0 || !util.isEmpty(this.getStoreExtra())
     }
@@ -84,6 +95,12 @@ export default {
     nextTick(() => this.init())
   },
   methods: {
+    groupDescription(group) {
+      if (!util.isString(group?.description) || util.isEmpty(group.description.trim())) {
+        return undefined
+      }
+      return group.description.trim()
+    },
     init() {
       this.storeGroups.length = 0
       this.initCreateTimeFilter() // 基于创建时间构造内置存筛
@@ -178,6 +195,7 @@ export default {
           saveAsMode: true,
           presetGroup: {
             label: '',
+            description: '',
             filters: util.deepClone(filters),
             extra: util.deepClone(extra),
             buildIn: false,
