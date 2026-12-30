@@ -242,7 +242,8 @@ describe('原生地址栏参数', () => {
 describe('表格实例地址栏透传', () => {
     function createRouter(initialQuery = {}) {
         const route = {path: '/order', query: {...initialQuery}}
-        return {currentRoute: {value: route}}
+        const currentRoute = {value: {...route, hash: '#detail'}}
+        return {currentRoute, replace: vi.fn(next => { currentRoute.value = next })}
     }
 
     function createVm(option, state = {}) {
@@ -257,14 +258,65 @@ describe('表格实例地址栏透传', () => {
         }
     }
 
-    it('通过路由 query 单向透传动筛', async () => {
-        const router = createRouter({foo: 'bar', type: '1'})
-        const option = createOption({urlFilter: true})
-        const vm = createVm(option, {$router: router})
-        const applied = await vm.applyDynamicFiltersFromUrl()
-        expect(applied).toBe(1)
+    it('默认开启，清理已应用参数后重新挂载不会恢复已删除条件', async () => {
+        const router = createRouter({foo: 'bar', name: '1,2,3'})
+        const vm = createVm(createOption(), {$router: router})
+        expect(await vm.applyDynamicFiltersFromUrl()).toBe(1)
+        expect(vm.dynamicFilters[0]).toMatchObject({col: 'name', opt: Opt.IN})
+        expect(router.replace).toHaveBeenCalledWith({path: '/order', query: {foo: 'bar'}, hash: '#detail'})
+        vm.dynamicFilters.splice(0)
+        const next = createVm(createOption(), {$router: router})
+        expect(await next.applyDynamicFiltersFromUrl()).toBe(0)
+        expect(next.dynamicFilters).toEqual([])
+        expect(router.replace).toHaveBeenCalledTimes(1)
+    })
+
+    it('只移除同名参数中解析成功的值', async () => {
+        const router = createRouter({age: ['18', 'bad', '18'], tab: 'pending'})
+        const vm = createVm(createOption({urlFilter: true}), {$router: router})
+        expect(await vm.applyDynamicFiltersFromUrl()).toBe(2)
+        expect(router.currentRoute.value.query).toEqual({age: ['bad'], tab: 'pending'})
+    })
+
+    it('并发挂载的表格合并清理各自识别的参数', async () => {
+        const router = createRouter({type: '1', age: '18', tab: 'pending'})
+        const {type, age} = createColumnConfig()
+        const tasks = [{type}, {age}].map(columnConfig =>
+            createVm(createOption(), {$router: router, columnConfig}).applyDynamicFiltersFromUrl())
+        expect(await Promise.all(tasks)).toEqual([1, 1])
+        expect(router.replace).toHaveBeenCalledTimes(1)
+        expect(router.currentRoute.value.query).toEqual({tab: 'pending'})
+    })
+
+    it('解析期间切换路由后不修改新地址', async () => {
+        const router = createRouter({type: '1'})
+        const task = createVm(createOption(), {$router: router}).applyDynamicFiltersFromUrl()
+        router.currentRoute.value = {path: '/other', query: {}}
+        await task
+        expect(router.replace).not.toHaveBeenCalled()
+    })
+
+    it('路由清理失败仍保留动筛和有效条数', async () => {
+        const router = createRouter({type: '1'})
+        router.replace.mockRejectedValue(new Error('blocked'))
+        const vm = createVm(createOption(), {$router: router})
+        expect(await vm.applyDynamicFiltersFromUrl()).toBe(1)
         expect(vm.dynamicFilters[0]).toMatchObject({col: 'type', opt: Opt.EQ, val: 1})
-        expect(router.replace).toBeUndefined()
+        expect(console.warn).toHaveBeenCalled()
+    })
+
+    it('原生地址栏保留历史状态、编码和 hash', async () => {
+        const history = {state: {key: 1}, replaceState: vi.fn()}
+        const location = new URL('https://example.org/order?age=18&tab=a%20b&age=bad#detail')
+        vi.stubGlobal('window', {location, history})
+        try {
+            const vm = createVm(createOption())
+            expect(await vm.applyDynamicFiltersFromUrl()).toBe(1)
+            expect(history.replaceState).toHaveBeenCalledWith(history.state, '',
+                'https://example.org/order?tab=a%20b&age=bad#detail')
+        } finally {
+            vi.unstubAllGlobals()
+        }
     })
 
     it('开关关闭时不读取地址栏', async () => {
@@ -274,6 +326,7 @@ describe('表格实例地址栏透传', () => {
         expect(vm.isUrlFilterEnabled()).toBe(false)
         expect(await vm.applyDynamicFiltersFromUrl()).toBe(0)
         expect(vm.dynamicFilters).toEqual([])
+        expect(router.replace).not.toHaveBeenCalled()
     })
 
     it('非法条件全部忽略且不抛异常', async () => {
@@ -289,5 +342,6 @@ describe('表格实例地址栏透传', () => {
         const vm = createVm(option, {$router: router})
         await expect(vm.applyDynamicFiltersFromUrl()).resolves.toBe(0)
         expect(vm.dynamicFilters).toEqual([])
+        expect(router.replace).not.toHaveBeenCalled()
     })
 })

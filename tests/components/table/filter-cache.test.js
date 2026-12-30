@@ -82,6 +82,34 @@ afterEach(() => {
 })
 
 describe('动态筛选缓存', () => {
+    it('首次加载一次，删除 URL 动筛并查询后重新挂载不再恢复', async () => {
+        const currentRoute = {value: {path: '/order', query: {name: '1,2,3'}}}
+        const router = {currentRoute, replace: vi.fn(next => { currentRoute.value = next })}
+        async function mountTable() {
+            const vm = createTableVm(createOption({style: {flexHeight: false}}))
+            Object.assign(vm, {
+                $router: router,
+                enableFilterCache: true,
+                buildComponentConfig: vi.fn(),
+                pageLoad: vi.fn(() => Table.methods.stashFilter.call(vm)),
+                ...Object.fromEntries(['isUrlFilterEnabled', 'resolveUrlQueryReader',
+                    'applyDynamicFiltersFromUrl', 'popStashFilter'].map(key => [key, Table.methods[key]]))
+            })
+            await Table.mounted.call(vm)
+            expect(vm.pageLoad).toHaveBeenCalledTimes(1)
+            return vm
+        }
+        const first = await mountTable()
+        expect(first.dynamicFilters[0].opt).toBe(Opt.IN)
+        expect(currentRoute.value.query).toEqual({})
+        const refreshed = await mountTable()
+        expect(refreshed.dynamicFilters).toHaveLength(1)
+        refreshed.dynamicFilters.splice(0)
+        refreshed.pageLoad()
+        expect((await mountTable()).dynamicFilters).toEqual([])
+        expect(router.replace).toHaveBeenCalledTimes(1)
+    })
+
     it('恢复 Distinct 勾选值、选项和 checkbox 组件', async () => {
         const option = createOption()
         const options = [

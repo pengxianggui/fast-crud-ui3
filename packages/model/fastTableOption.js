@@ -148,13 +148,13 @@ class FastTableOption {
      */
     enableFilterCache = true;
     /**
-     * 是否启用地址栏条件透传。默认关闭。
-     * 仅启动时读取地址栏条件并透传到动筛, 不会把动筛回写地址栏。
+     * 是否启用地址栏条件透传。默认开启。
+     * 首次挂载时移除已成功生成动筛的地址栏参数，后续动筛操作不回写地址栏。
      * 仅透传动筛, 不同步分页、排序、快筛、简筛、存筛、condExtra和固定conds。
      * 比较符使用与Opt键名一致的小写别名, 例如: ?age.ge=18、?name.like=张、?deleted.null=1
      * @type {boolean}
      */
-    urlFilter = false;
+    urlFilter = true;
     /**
      * /list接口响应的缓存时长(秒)。默认0(不缓存), 用于下拉选项等基于/list的场景防止高频重复请求; 设为小于等于 0可关闭缓存
      * @type {number}
@@ -434,7 +434,7 @@ class FastTableOption {
                     enableColumnFilter = DEFAULT_TRUE,
                     enableDistinctFilter = DEFAULT_TRUE,
                     enableFilterCache = DEFAULT_TRUE,
-                    urlFilter = false,
+                    urlFilter = true,
                     listCacheSeconds = 0,
                     lazyLoad = DEFAULT_FALSE,
                     editType = 'inline',

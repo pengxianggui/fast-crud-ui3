@@ -287,13 +287,14 @@ function buildDynamicFilter(tableOption, columnConfig, col) {
  * @param {Object} query 路由 query
  * @param {FastTableOption} tableOption
  * @param {Object} columnConfig 表格列配置
- * @return {Promise<{filters: Array, skipped: Array}>}
+ * @return {Promise<{filters: Array, skipped: Array, consumed: Array}>}
  */
 export async function parseFiltersFromQuery(query, tableOption, columnConfig) {
     const filters = []
     const skipped = []
+    const consumed = []
     if (!util.isObject(query) || !util.isObject(columnConfig)) {
-        return {filters, skipped}
+        return {filters, skipped, consumed}
     }
     for (const [key, rawVal] of Object.entries(query)) {
         try {
@@ -313,7 +314,7 @@ export async function parseFiltersFromQuery(query, tableOption, columnConfig) {
                 continue
             }
             const rawValues = util.isArray(rawVal) ? rawVal : [rawVal]
-            for (const raw of rawValues) {
+            for (const [index, raw] of rawValues.entries()) {
                 if (util.isUndefined(raw) || util.isNull(raw)) {
                     continue
                 }
@@ -331,13 +332,14 @@ export async function parseFiltersFromQuery(query, tableOption, columnConfig) {
                 }
                 await normalized.updateCondMsg()
                 filters.push(normalized)
+                consumed.push({key, index})
             }
         } catch (err) {
             console.error(`[FastTable] 解析 URL 动筛条件失败: ${key}`, err)
             skipped.push({key, value: rawVal, reason: 'exception'})
         }
     }
-    return {filters, skipped}
+    return {filters, skipped, consumed}
 }
 
 /**
@@ -358,4 +360,72 @@ export function parseSearchToQuery(search) {
         }
     })
     return query
+}
+
+
+// 同一页面并发挂载的表格共享一次清理，避免不同表格的 replace 互相覆盖。
+const pendingCleanups = new WeakMap()
+
+export function readFilterQuery(router) {
+    const routed = !!router?.currentRoute
+    if (!routed && (typeof window === 'undefined' || !window.location)) {
+        return null
+    }
+    const owner = routed ? router : window
+    const current = () => routed
+        ? router.currentRoute.value || router.currentRoute
+        : window.location.href
+    const source = current()
+    const query = routed ? {...source.query} : parseSearchToQuery(window.location.search)
+    let batch = pendingCleanups.get(owner)
+    if (!batch || batch.source !== source) {
+        batch = {source, pending: 0, removed: new Map()}
+        pendingCleanups.set(owner, batch)
+    }
+    batch.pending++
+    return {
+        query,
+        async finish(consumed) {
+            for (const {key, index} of consumed) {
+                if (!batch.removed.has(key)) {
+                    batch.removed.set(key, new Set())
+                }
+                batch.removed.get(key).add(index)
+            }
+            if (--batch.pending || pendingCleanups.get(owner) !== batch) {
+                return
+            }
+            pendingCleanups.delete(owner)
+            if (!batch.removed.size || current() !== source) {
+                return
+            }
+            if (routed) {
+                for (const [key, indices] of batch.removed) {
+                    const values = query[key]
+                    const rest = Array.isArray(values) ? values.filter((_, i) => !indices.has(i)) : []
+                    if (rest.length) {
+                        query[key] = rest
+                    } else {
+                        delete query[key]
+                    }
+                }
+                const failure = await router.replace({path: source.path, query, hash: source.hash})
+                if (failure instanceof Error) {
+                    throw failure
+                }
+            } else {
+                // 保留其他参数的原始编码、顺序及重复项。
+                const counts = new Map()
+                const rest = window.location.search.slice(1).split('&').filter(part => {
+                    const key = new URLSearchParams(part).keys().next().value
+                    const index = counts.get(key) || 0
+                    counts.set(key, index + 1)
+                    return !batch.removed.get(key)?.has(index)
+                })
+                const url = new URL(source)
+                url.search = rest.join('&')
+                window.history.replaceState(window.history.state, '', url.href)
+            }
+        }
+    }
 }

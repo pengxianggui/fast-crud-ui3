@@ -89,13 +89,7 @@ distinct去重)。
 
 ### 动筛与地址栏条件透传
 
-`FastTableOption.urlFilter` 设为 `true` 后，表格首次挂载时会从地址栏读取条件并透传到动筛，便于分享指定数据的链接：
-
-```js
-new FastTableOption({
-  urlFilter: true
-})
-```
+`FastTableOption.urlFilter` 默认开启。首次挂载时，表格将有效的 URL 参数转为动筛，随即从地址栏移除这些参数。要分享带筛选条件的链接，请使用原始地址。设置 [`urlFilter: false`](../advance/fast-table-option.md#urlfilter) 可关闭读取和清理。
 
 比较符使用与 `Opt` 键名一致的小写别名：
 

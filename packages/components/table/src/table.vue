@@ -188,7 +188,7 @@ import {openDialog} from "../../../util/dialog"
 import {buildFinalQueryComponentConfig} from "../../mapping"
 import {
   parseFiltersFromQuery,
-  parseSearchToQuery
+  readFilterQuery
 } from "./url-filter"
 import {ArrowDown, Download, Edit, RefreshLeft, Search, Upload} from "@element-plus/icons-vue";
 import {post} from "../../../util/http.js";
@@ -1245,26 +1245,7 @@ export default {
      * 解析地址栏 query 读取器, 优先级: FastTableOption.$router > 组件内$router > 浏览器原生地址栏
      */
     resolveUrlQueryReader() {
-      const router = FastTableOption.$router || this.$router
-      if (router && router.currentRoute) {
-        const getCurrentRoute = () => {
-          const currentRoute = router.currentRoute
-          return currentRoute && currentRoute.value ? currentRoute.value : currentRoute
-        }
-        return {
-          getQuery: () => {
-            const currentRoute = getCurrentRoute()
-            return currentRoute && util.isObject(currentRoute.query) ? {...currentRoute.query} : {}
-          }
-        }
-      }
-      // 未接入vue-router时, 回退到浏览器原生地址栏
-      if (typeof window === 'undefined' || !window.location) {
-        return null
-      }
-      return {
-        getQuery: () => parseSearchToQuery(window.location.search)
-      }
+      return readFilterQuery(FastTableOption.$router || this.$router)
     },
     /**
      * 从地址栏透传动筛条件, 返回有效条数。任何异常都只告警, 不影响表格加载
@@ -1273,22 +1254,26 @@ export default {
       if (!this.isUrlFilterEnabled()) {
         return 0
       }
-      const reader = this.resolveUrlQueryReader()
-      if (!reader) {
-        console.warn('[FastTable] urlFilter已开启，但未找到可用的路由或地址栏，已跳过地址栏动筛透传')
-        return 0
-      }
+      let reader
+      let consumed = []
       try {
-        const query = reader.getQuery()
-        const {filters} = await parseFiltersFromQuery(query, this.option, this.columnConfig)
-        if (filters.length === 0) {
+        reader = this.resolveUrlQueryReader()
+        if (!reader) {
           return 0
         }
-        filters.forEach(filter => this.dynamicFilters.push(filter))
-        return filters.length
+        const result = await parseFiltersFromQuery(reader.query, this.option, this.columnConfig)
+        this.dynamicFilters.push(...result.filters)
+        consumed = result.consumed
+        return result.filters.length
       } catch (err) {
         console.error('[FastTable] 从地址栏透传动筛条件失败', err)
         return 0
+      } finally {
+        try {
+          await reader?.finish(consumed)
+        } catch (err) {
+          console.warn('[FastTable] 清理地址栏动筛参数失败', err)
+        }
       }
     },
     /**
